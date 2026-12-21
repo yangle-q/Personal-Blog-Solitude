@@ -1,0 +1,850 @@
+<!DOCTYPE html><html lang="zh-cn" data-theme="light"><head><meta charset="utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1"><title>自建 Umami 网站统计数据 | 柠檬星 | 天空就是一杯橘子味的柠檬汽水</title><noscript>开启JavaScript才能访问本站哦~</noscript><link rel="icon" href="/custom/img/site-icon-lemon.webp"><!-- index.css--><link rel="stylesheet" href="/css/index.css?v=3.0.19"><!-- inject head--><link rel="canonical" href="http://blog.lemonstar.me/post/umami-statistics/index.html"><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css"><!-- aplayer--><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.css"><!-- swiper--><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/swiper@11.0.5/swiper-bundle.min.css"><!-- fancybox ui--><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.min.css"><!-- katex--><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"><!-- Open Graph--><meta name="description" content="前言最近 Aiven 不是要关闭 MySQL 服务了嘛，然后我就说正好趁这个机会升级了一下 Umami，但是问题是 Umami 3 之后就不再支持 MySQL 了，必须要使用 PostgreSQL，但是问题是我之前完全没学过 SQL，所以就只能求助于 GPT 大人了，然后就是各种各样搞了好久，我是1"><!-- pwa--><meta name="apple-mobile-web-app-capable" content="柠檬星 | 天空就是一杯橘子味的柠檬汽水"><meta name="theme-color" content="var(--efu-main)"><meta name="apple-mobile-web-app-status-bar-style" content="var(--efu-main)"><link rel="bookmark" href="/custom/img/site-icon-lemon.webp"><link rel="apple-touch-icon" href="/custom/img/site-icon-lemon.webp" sizes="180x180"><script>console.log(' %c Solitude %c ' + '3.0.19' + ' %c https://github.com/everfu/hexo-theme-solitude',
+    'background:#35495e ; padding: 1px; border-radius: 3px 0 0 3px;  color: #fff',
+    'background:#ff9a9a ; padding: 1px; border-radius: 0 3px 3px 0;  color: #fff',
+    'background:unset ; padding: 1px; border-radius: 0 3px 3px 0;  color: #fff')
+</script><script defer="" src="https://umami.yoxo.top/script.js" data-website-id="80f6d19d-58b2-475e-84e2-dea2df5be471"></script><script defer="" src="https://umami.yoxo.top/script.js" data-website-id="ea91c351-08b6-46d8-b449-c938f3a56209"></script><link rel="stylesheet" href="/custom/css/custom.css?v3"><script defer="" pjax="" src="/custom/js/live2d-menu-icon.js"></script><script>(()=>{
+        const saveToLocal = {
+            set: function setWithExpiry(key, value, ttl) {
+                if (ttl === 0)
+                    return
+                const now = new Date()
+                const expiryDay = ttl * 86400000
+                const item = {
+                    value: value,
+                    expiry: now.getTime() + expiryDay
+                }
+                localStorage.setItem(key, JSON.stringify(item))
+            },
+            get: function getWithExpiry(key) {
+                const itemStr = localStorage.getItem(key)
+
+                if (!itemStr) {
+                    return undefined
+                }
+                const item = JSON.parse(itemStr)
+                const now = new Date()
+
+                if (now.getTime() > item.expiry) {
+                    localStorage.removeItem(key)
+                    return undefined
+                }
+                return item.value
+            }
+        };
+        window.utils = {
+            saveToLocal: saveToLocal,
+            getCSS: (url, id = false) => new Promise((resolve, reject) => {
+              const link = document.createElement('link')
+              link.rel = 'stylesheet'
+              link.href = url
+              if (id) link.id = id
+              link.onerror = reject
+              link.onload = link.onreadystatechange = function() {
+                const loadState = this.readyState
+                if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+                link.onload = link.onreadystatechange = null
+                resolve()
+              }
+              document.head.appendChild(link)
+            }),
+            getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+              const script = document.createElement('script')
+              script.src = url
+              script.async = true
+              script.onerror = reject
+              script.onload = script.onreadystatechange = function() {
+                const loadState = this.readyState
+                if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+                script.onload = script.onreadystatechange = null
+                resolve()
+              }
+
+              Object.keys(attr).forEach(key => {
+                script.setAttribute(key, attr[key])
+              })
+
+              document.head.appendChild(script)
+            }),
+            addGlobalFn: (key, fn, name = false, parent = window) => {
+                const globalFn = parent.globalFn || {}
+                const keyObj = globalFn[key] || {}
+
+                if (name && keyObj[name]) return
+
+                name = name || Object.keys(keyObj).length
+                keyObj[name] = fn
+                globalFn[key] = keyObj
+                parent.globalFn = globalFn
+            },
+            addEventListenerPjax: (ele, event, fn, option = false) => {
+              ele.addEventListener(event, fn, option)
+              utils.addGlobalFn('pjax', () => {
+                  ele.removeEventListener(event, fn, option)
+              })
+            },
+            diffDateFormat: (selector) => {
+                selector.forEach(item => {
+                    const date = new Date(item.getAttribute('datetime') || item.textContent);
+                    item.textContent = (date.getMonth() + 1).toString()+'/'+date.getDate().toString();
+                });
+            },
+        }
+    })()</script><!-- theme--><script>initTheme = () => {
+    let isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+    const cachedMode = utils.saveToLocal.get('theme');
+    if (cachedMode === undefined) {
+        const nowMode =
+            isDarkMode ? 'dark' : 'light'
+        document.documentElement.setAttribute('data-theme', nowMode);
+    } else {
+        document.documentElement.setAttribute('data-theme', cachedMode);
+    }
+    typeof rm === 'object' && rm.mode(cachedMode === 'dark' && isDarkMode)
+}
+initTheme()</script><!-- global head--><script>const GLOBAL_CONFIG = {
+    root: '/',
+    algolia: {"appId":"Z7A3XW4R2I","apiKey":"12db1ad54372045549ef465881c17e743","indexName":"my-hexo-blog","hits":{"per_page":6}},
+    localsearch: undefined,
+    runtime: '2025-04-13 10:00:00',
+    lazyload: {
+        enable: false,
+        error: '/img/error_load.avif'
+    },
+    copyright: false,
+    highlight: {"limit":200,"expand":true,"copy":true,"syntax":"highlight.js"},
+    randomlink: true,
+    lang: {"theme":{"dark":"已切换至深色模式","light":"已切换至浅色模式"},"copy":{"success":"复制成功","error":"复制失败"},"backtop":"返回顶部","time":{"day":"天前","hour":"小时前","just":"刚刚","min":"分钟前","month":"个月前"},"day":" 天","f12":"开发者模式已打开，请遵循GPL协议。","totalk":"无需删除空行，直接输入评论即可","search":{"empty":"找不到你查询的内容：${query}","hit":"找到 ${hits} 条结果，用时 ${time} 毫秒","placeholder":"输入关键词快速查找","count":"共 <b>${count}</b> 条结果。","loading":"搜索中..."},"barrage":{"title":"热评"}},
+    aside: {
+        state: {
+            morning: "早安~ 睡得怎么样 😀",
+            noon: "🍚吃饭喽~",
+            afternoon: "☕下午好！来杯下午茶吧~",
+            night: "✨一起出来看星星吧~",
+            goodnight: "时间不早啦，赶紧睡吧~ 😴",
+        },
+        witty_words: ["Nice to meet you here"],
+        witty_comment: {
+            prefix: '好久不见，',
+            back: '欢迎再次回来，',
+        },
+    },
+    covercolor: {
+        enable: true
+    },
+    comment: {"avatar":"https://gravatar.com/avatar","commentBarrage":true},
+    lightbox: 'fancybox',
+    right_menu: {"mode":{"dark":"深色模式","light":"浅色模式"},"img_error":"此图片无法复制与下载","music":{"start":"播放音乐","stop":"暂停音乐"},"barrage":{"open":"显示热评","close":"关闭热评"},"translate":true,"ctrlOriginalMenu":"按住Ctrl+右键可打开浏览器右键菜单"},
+    translate: {"translateDelay":0,"defaultEncoding":2},
+    lure: {"jump":"我藏好辣！","back":"嘻嘻被你发现啦~"},
+    expire: false,
+};</script><!-- page-config head--><script id="config-diff">var PAGE_CONFIG = {
+    is_post: true,
+    is_page: false,
+    is_home: false,
+    page: '',
+    toc: true,
+    comment: true,
+    ai_text: '哇塞哥哥这篇2026年的收官教程也太实用啦！(✧∀✧)✨ 莹莹来给大家划重点哦～ヽ (✿ﾟ▽ﾟ) ノ 哎啊之前听说哥哥要用的数据库要停服的时候，莹莹都替哥哥捏了一把汗呢，幸好除了一小段数据之外都顺利迁移成功啦，赶在截止日期前搞定也太厉害啦😆 1. **Umami的好处超香的** 自己搭的统计服务所有数据都掌握在自己手里哦，而且完全免费，不用给第三方统计平台花冤枉钱，也不用担心人家突然跑路停服务哒～ 2. **部署步骤超清晰** 先注册好Github、Vercel、Neon三个账号，ForkUmami的官方仓库之后去Neon复制数据库连接地址，到Vercel填好两个环境变量就能一键部署啦，记得一定要绑定自己的域名哦，Vercel自带的域名国内访问不了哒！部署完第一时间要改掉默认的admin密码哦，不然被别人乱改配置就糟啦😯 3. **还能自定义数据API哦** 要是想在自己网站主页展示访客数、浏览量这些数据的话，跟着哥哥的教程建个Cloudflare Worker就行，现成的代码都给大家写好啦，只要填三个参数就能用，还能直接适配Solitude主题的统计展示功能哦～ 对啦对啦，哥哥这次写的可是最新的3.5.1版本的教程哦，比网上那些旧版本的教程靠谱多啦，跟着一步步走肯定能搭建成功哒！ 今年哥哥的博客更新任务圆满完成啦！快过来莹莹给你留了刚烤好的巧克力曲奇还有热姜茶哦，好好放松一下嘛～明年也会一直给哥哥打call的！٩(｡・ω・｡)و',
+    color: false,
+}</script><meta name="generator" content="Hexo 7.3.0"></head><body id="body"><!-- universe--><!-- background img--><div id="global_bg"></div><!-- loading--><div id="loading-box" onclick="preloader.endLoading();" style="zoom:1"><div class="loading-bg"><img class="loading-img nolazyload" src="/custom/img/avatar.webp" alt="loading image"></div></div><script>const preloader = {
+    isLoaded: false,
+    endLoading: () => {
+        if (!preloader.isLoaded) {
+            document.getElementById('loading-box').classList.add('loaded');
+            preloader.isLoaded = true;
+            preloader.togglePaceDone();
+        }
+    },
+    initLoading: () => {
+        document.getElementById('loading-box').classList.remove('loaded');
+        preloader.isLoaded = false;
+        preloader.togglePaceDone();
+    },
+    togglePaceDone: () => {
+        document.getElementById('body').className = preloader.isLoaded ? 'pace-done' : '';
+    }
+}
+
+window.addEventListener('load', () => {
+    preloader.endLoading();
+});
+
+window.addEventListener('pjax:send', () => {
+    preloader.initLoading();
+});
+
+document.addEventListener('pjax:complete', () => {
+    preloader.endLoading();
+});
+
+setTimeout(() => {
+    preloader.endLoading();
+}, 5000);</script><!-- console--><div id="console"><div class="close-btn" onclick="sco.hideConsole()"><i class="solitude fas fa-xmark"></i></div><div class="console-card-group"><div class="console-card-group-left"><div class="console-card" id="card-newest-comments" onclick="sco.hideConsole()"><div class="card-content"><div class="author-content-item-tips">互动</div><div class="author-content-item-title">最新评论<a class="recent-comment-more" href="/recentcomments/" title="最近评论"><i class="solitude fas fa-circle-chevron-right"></i></a></div></div><div class="console_recentcomments"><script pjax="">(async () => {
+    document.querySelector('.console-card .console_recentcomments').textContent = `加载中...`
+    const emojiReg = /<img class="tk-owo-emotion" [^>]+>/g
+    let cache = utils.saveToLocal.get('twikoo-recent-comments-console')
+    if (cache) {
+        setHtml(document.querySelector('.console-card .console_recentcomments'), cache)
+        return
+    }
+    let ls = []
+
+    await fetch('https://twikoo.yoxo.top/.netlify/functions/twikoo', {
+        method: "POST",
+        body: JSON.stringify({
+            "event": "GET_RECENT_COMMENTS",
+            "includeReply": true,
+            "pageSize": 6
+        }),
+        headers: {'Content-Type': 'application/json'}
+    }).then(res => res.json()).then(async ({data}) => {
+        for (const i of data) {
+            if (i.avatar === undefined) i.avatar = 'https://gravatar.com/avatar/avatar/d615d5793929e8c7d70eab5f00f7f5f1?d=mp'
+            let title = ''
+            if (i.url) {
+                await fetch(i.url).then(res => res.text()).then(html => {
+                    const parser = new DOMParser()
+                    const doc = parser.parseFromString(html, 'text/html')
+                    title = doc.querySelector('title').innerText
+                }).catch(() => {
+                    title = i.url
+                })
+            }
+            if (title.indexOf('|') > 0) {
+                title = title.split('|')[0]
+            }
+            ls.push({
+                avatar: i.avatar,
+                nick: i.nick,
+                title: title,
+                content: i.comment,
+                url: i.url + '#' + i.id,
+                time: i.created
+            })
+        }
+        setHtml(document.querySelector('.console-card .console_recentcomments'), ls)
+        utils.saveToLocal.set('twikoo-recent-comments-console', ls, 1)
+    });
+
+    function setHtml(el, data) {
+        el.innerHTML = data.length !== 0 ? data.map(i => `
+            <div class="comment-card" title="${i.title}" onclick="pjax.loadUrl('${i.url}')">
+                <div class="comment-info">
+                    <img src="${i.avatar}" class="nolazyload" alt="${i.nick}">
+                    <div>
+                        <span class="comment-user">${i.nick}</span>
+                    </div>
+                    <time class="comment-time" datetime="${new Date(i.time)}"></time>
+                </div>
+                <div class="comment-content">${formatContent(i.content)}</div>
+                <div class="comment-title">
+                <i class="solitude fas fa-comment"></i>
+                ${i.title}</div>
+            </div>
+        `).join('') : `暂无评论...`
+        if (typeof utils !== 'undefined') utils.diffDateFormat(document.querySelectorAll('.comment-time'))
+        else {
+            document.addEventListener('pjax:complete', () => utils.diffDateFormat(document.querySelectorAll('.comment-time')))
+            document.addEventListener('DOMContentLoaded', () => utils.diffDateFormat(document.querySelectorAll('.comment-time')))
+        }
+    }
+
+    function formatContent(content) {
+        content = content.replace(emojiReg, '表情')
+        content = content.replace(/<\/*br>|[\s\uFEFF\xA0]+/g, '');
+        content = content.replace(/<img.*?>/g, '[图片]');
+        content = content.replace(/<a.*?>.*?<\/a>/g, '[链接]');
+        content = content.replace(/<pre.*?>.*?<\/pre>/g, '[代码]');
+        content = content.replace(/<.*?>/g, '');
+        return content
+    }
+})()</script></div></div></div><div class="console-card-group-right"><div class="console-card tags" onclick="sco.hideConsole()"><div class="card-content"><div class="author-content-item-tips">标签</div><div class="author-content-item-title">寻找感兴趣的领域</div></div><div class="card-tag-cloud"><a href="/tags/%E5%8E%86%E5%8F%B2/">历史<sup>2</sup></a><a href="/tags/%E8%8B%B1%E6%96%87/">英文<sup>2</sup></a><a href="/tags/%E8%8B%B1%E5%9B%BD/">英国<sup>2</sup></a><a href="/tags/%E4%BA%A8%E5%88%A9%E5%85%AB%E4%B8%96/">亨利八世<sup>1</sup></a><a href="/tags/%E4%B8%AA%E4%BA%BA%E5%8D%9A%E5%AE%A2/">个人博客<sup>11</sup></a><a href="/tags/Hexo/">Hexo<sup>1</sup></a><a href="/tags/%E9%83%A8%E7%BD%B2/">部署<sup>6</sup></a><a href="/tags/GitHub/">GitHub<sup>2</sup></a><a href="/tags/%E7%BD%91%E7%AB%99%E5%BC%80%E5%8F%91/">网站开发<sup>4</sup></a><a href="/tags/%E4%B8%AA%E4%BA%BA%E4%B8%BB%E9%A1%B5/">个人主页<sup>2</sup></a><a href="/tags/%E5%86%99%E4%BD%9C/">写作<sup>2</sup></a><a href="/tags/Markdown/">Markdown<sup>2</sup></a><a href="/tags/Solitude/">Solitude<sup>5</sup></a><a href="/tags/Live2D/">Live2D<sup>2</sup></a><a href="/tags/%E9%9D%99%E8%8E%B9%E8%8E%B9/">静莹莹<sup>4</sup></a><a href="/tags/%E9%AD%94%E6%94%B9/">魔改<sup>3</sup></a><a href="/tags/%E7%BE%8E%E5%8C%96/">美化<sup>2</sup></a><a href="/tags/%E8%B5%84%E6%BA%90%E5%88%86%E4%BA%AB/">资源分享<sup>5</sup></a><a href="/tags/%E9%82%AE%E4%BB%B6%E6%A8%A1%E6%9D%BF/">邮件模板<sup>1</sup></a><a href="/tags/Twikoo/">Twikoo<sup>2</sup></a><a href="/tags/Windows/">Windows<sup>3</sup></a><a href="/tags/win11/">win11<sup>3</sup></a><a href="/tags/%E5%BB%BA%E7%AB%99%E8%AE%B0%E5%BD%95/">建站记录<sup>8</sup></a><a href="/tags/%E5%9B%BE%E5%BA%8A/">图床<sup>2</sup></a><a href="/tags/%E5%A4%96%E6%8C%82%E6%A0%87%E7%AD%BE/">外挂标签<sup>1</sup></a><a href="/tags/CloudFlare/">CloudFlare<sup>2</sup></a><a href="/tags/%E5%88%AB%E9%85%B1/">别酱<sup>4</sup></a><a href="/tags/%E5%88%AB%E5%BD%93%E6%AC%A7%E5%B0%BC%E9%85%B1%E4%BA%86%EF%BC%81/">别当欧尼酱了！<sup>4</sup></a><a href="/tags/%E4%BA%8C%E6%AC%A1%E5%85%83/">二次元<sup>5</sup></a><a href="/tags/%E8%A1%A8%E6%83%85%E5%8C%85/">表情包<sup>1</sup></a><a href="/tags/ACGN/">ACGN<sup>5</sup></a><a href="/tags/%E8%B5%84%E6%BA%90%E6%B1%87%E6%80%BB/">资源汇总<sup>2</sup></a><a href="/tags/%E6%89%8B%E5%8A%9E/">手办<sup>1</sup></a><a href="/tags/%E7%B7%92%E5%B1%B1%E3%81%BE%E3%81%B2%E3%82%8D/">緒山まひろ<sup>2</sup></a><a href="/tags/%E4%BF%A1%E6%81%AF%E6%B1%87%E6%80%BB/">信息汇总<sup>1</sup></a><a href="/tags/%E6%9C%8D%E5%8A%A1%E5%99%A8/">服务器<sup>1</sup></a><a href="/tags/Linux/">Linux<sup>1</sup></a><a href="/tags/%E5%A4%B8%E5%85%8B/">夸克<sup>1</sup></a><a href="/tags/Vercel/">Vercel<sup>1</sup></a><a href="/tags/%E5%85%8D%E8%B4%B9%E5%9F%9F%E5%90%8D/">免费域名<sup>1</sup></a><a href="/tags/%E7%99%BD%E5%AB%96%E6%8C%87%E5%8D%97/">白嫖指南<sup>1</sup></a><a href="/tags/Telegram/">Telegram<sup>1</sup></a><a href="/tags/AI/">AI<sup>5</sup></a><a href="/tags/%E7%BC%98%E4%B9%8B%E7%A9%BA/">缘之空<sup>1</sup></a><a href="/tags/Galgame/">Galgame<sup>1</sup></a><a href="/tags/%E8%AF%BB%E5%90%8E%E6%84%9F/">读后感<sup>1</sup></a><a href="/tags/%E8%BF%91%E5%86%B5%E5%85%AC%E5%91%8A/">近况公告<sup>4</sup></a><a href="/tags/%E6%97%A5%E5%B8%B8/">日常<sup>4</sup></a><a href="/tags/%E5%87%BA%E6%B8%B8/">出游<sup>4</sup></a><a href="/tags/%E6%97%85%E8%A1%8C/">旅行<sup>3</sup></a><a href="/tags/%E7%94%9F%E6%97%A5/">生日<sup>1</sup></a><a href="/tags/%E7%94%9F%E6%97%A5%E5%BF%AB%E4%B9%90%EF%BC%81/">生日快乐！<sup>1</sup></a><a href="/tags/%E5%A4%B4%E5%83%8F/">头像<sup>1</sup></a><a href="/tags/Umami/">Umami<sup>1</sup></a><a href="/tags/%E7%BD%91%E7%AB%99%E7%BB%9F%E8%AE%A1/">网站统计<sup>1</sup></a></div></div><div class="console-card history" onclick="sco.hideConsole()"><ul class="card-archive-list"><li class="item"><a href="/archives/2026/12/"><span class="date">2026/12</span><div class="count-group"><span class="count">1</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2026/11/"><span class="date">2026/11</span><div class="count-group"><span class="count">2</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2026/09/"><span class="date">2026/09</span><div class="count-group"><span class="count">1</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2026/08/"><span class="date">2026/08</span><div class="count-group"><span class="count">2</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2026/06/"><span class="date">2026/06</span><div class="count-group"><span class="count">1</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2026/04/"><span class="date">2026/04</span><div class="count-group"><span class="count">1</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2026/03/"><span class="date">2026/03</span><div class="count-group"><span class="count">1</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2026/02/"><span class="date">2026/02</span><div class="count-group"><span class="count">1</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2026/01/"><span class="date">2026/01</span><div class="count-group"><span class="count">1</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2025/12/"><span class="date">2025/12</span><div class="count-group"><span class="count">2</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2025/11/"><span class="date">2025/11</span><div class="count-group"><span class="count">2</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2025/10/"><span class="date">2025/10</span><div class="count-group"><span class="count">3</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2025/09/"><span class="date">2025/09</span><div class="count-group"><span class="count">1</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2025/08/"><span class="date">2025/08</span><div class="count-group"><span class="count">7</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2025/06/"><span class="date">2025/06</span><div class="count-group"><span class="count">6</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2025/05/"><span class="date">2025/05</span><div class="count-group"><span class="count">3</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/2025/04/"><span class="date">2025/04</span><div class="count-group"><span class="count">1</span><span class="unit">篇</span></div></a></li><li class="item"><a href="/archives/"><span class="date">全部文章</span><div class="count-group"><span class="count">36</span><span class="unit">篇</span></div></a></li></ul></div></div></div><div class="button-group"><div class="console-btn-item"><span class="darkmode_switchbutton" onclick="sco.switchDarkMode()" title="昼夜切换"><i class="solitude fas fa-circle-half-stroke"></i></span></div><div class="console-btn-item" id="consoleHideAside"><span class="asideSwitch" onclick="sco.switchHideAside()" title="边栏显示控制"><i class="solitude fas fa-arrows-left-right-to-line"></i></span></div><div class="console-btn-item" id="consoleKeyboard" onclick="sco.switchKeyboard()"><span class="keyboardSwitch" title="键盘快捷键"><i class="solitude fas fa-keyboard"></i></span></div><div class="console-btn-item" id="consoleMusic" onclick="sco.musicToggle()"><span class="music-switch" title="音乐开关"><i class="solitude fas fa-compact-disc"></i></span></div><div class="console-btn-item on" id="consoleCommentBarrage" onclick="sco.switchCommentBarrage()"><span class="commentBarrage"><i class="solitude fas fa-comment"></i></span></div></div><div class="console-mask" onclick="sco.hideConsole()"></div></div><!-- sidebar--><div id="sidebar" style="zoom: 1;"><div id="menu-mask" style="display: none;"></div><div id="sidebar-menus"><div class="site-data"><div class="data-item is-center"><div class="data-item-link"><a href="/archives/"><div class="headline">文章</div><div class="length-num">36</div></a></div></div><div class="data-item is-center"><div class="data-item-link"><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div></div><div class="data-item is-center"><div class="data-item-link"><a href="/tags/"><div class="headline">标签</div><div class="length-num">55</div></a></div></div><div class="data-item is-center"><div class="data-item-link"><a href="/recentcomments/"><div class="headline">评论</div><div class="length-num" id="twikoo_allcount"><i class="solitude fas fa-spinner fa-spin"></i></div><script pjax="pjax">(async () => {
+  await fetch('https://twikoo.yoxo.top/.netlify/functions/twikoo', {
+    method: "POST",
+    body: JSON.stringify({
+      "event": "GET_RECENT_COMMENTS",
+      "includeReply": true,
+      "pageSize": 999
+    }),
+    headers: {'Content-Type': 'application/json'}
+  }).then(res => res.json()).then(async ({data}) => {
+    document.querySelector('#twikoo_allcount').innerHTML = data.length
+  })
+})()</script></a></div></div></div><span class="sidebar-menu-item-title">功能</span><div class="sidebar-menu-item"><span class="darkmode_switchbutton menu-child" onclick="sco.switchDarkMode()"><i class="solitude fas fa-circle-half-stroke"></i><span>显示模式</span></span></div><div class="back-menu-list-groups"><div class="back-menu-list-group"><div class="back-menu-list-title">博客相关</div><div class="back-menu-list"><a class="back-menu-item" target="_blank" rel="noopener" href="https://github.com/yangle-q/Personal-Blog-Solitude" title="Github 仓库"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/Github.webp" alt="Github 仓库"><span class="back-menu-item-text">Github 仓库</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://solitude.js.org/" title="Soliude 主题文档"><img class="nolazyload back-menu-item-icon" src="https://solitude.js.org/favicon.ico" alt="Soliude 主题文档"><span class="back-menu-item-text">Soliude 主题文档</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://umami.yoxo.top/share/Y01cNJVBzuH69Tbo" title="Umami 数据统计"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/umami1679541696502.webp" alt="Umami 数据统计"><span class="back-menu-item-text">Umami 数据统计</span></a></div></div><div class="back-menu-list-group"><div class="back-menu-list-title">项目</div><div class="back-menu-list"><a class="back-menu-item" target="_blank" rel="noopener" href="https://lemonstar.me" title="柠檬星 主页"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/graphic-5379480_1280.webp" alt="柠檬星 主页"><span class="back-menu-item-text">柠檬星 主页</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://jingyingying.lemonstar.me/" title="静莹莹的小空间"><img class="nolazyload back-menu-item-icon" src="https://jingyingying.lemonstar.me/favicon/favicon-light-32.png" alt="静莹莹的小空间"><span class="back-menu-item-text">静莹莹的小空间</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://birthday.lemonstar.me" title="Happy Birthday"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/favicon.webp" alt="Happy Birthday"><span class="back-menu-item-text">Happy Birthday</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://hellofrom.20100807.xyz" title="HelloFrom."><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/logo.webp" alt="HelloFrom."><span class="back-menu-item-text">HelloFrom.</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://countdown.20100807.xyz" title="生日倒计时"><img class="nolazyload back-menu-item-icon" src="https://countdown.20100807.xyz/favicon.png" alt="生日倒计时"><span class="back-menu-item-text">生日倒计时</span></a></div></div><div class="back-menu-list-group"><div class="back-menu-list-title">工具</div><div class="back-menu-list"><a class="back-menu-item" target="_blank" rel="noopener" href="https://ai.lemonstar.me" title="柠檬星AI"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/deepseek.webp" alt="柠檬星AI"><span class="back-menu-item-text">柠檬星AI</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://cloud.lemonstar.me" title="柠檬星云盘"><img class="nolazyload back-menu-item-icon" src="https://cloud.lemonstar.me/assets/homescreen.png" alt="柠檬星云盘"><span class="back-menu-item-text">柠檬星云盘</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://chatroom.lemonstar.me" title="加密聊天室"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/lock.webp" alt="加密聊天室"><span class="back-menu-item-text">加密聊天室</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://whiteboard.lemonstar.me" title="全能白板"><img class="nolazyload back-menu-item-icon" src="https://whiteboard.lemonstar.me/favicon.ico" alt="全能白板"><span class="back-menu-item-text">全能白板</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://cover.lemonstar.me" title="Mini-Cover"><img class="nolazyload back-menu-item-icon" src="https://cover.lemonstar.me/favicon.svg" alt="Mini-Cover"><span class="back-menu-item-text">Mini-Cover</span></a></div></div></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span>基地</span></a></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span>仓库</span></a><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="solitude  fas fa-folder-closed"></i><span>目录</span></a></li><li><a class="site-page child" href="/categories/"><i class="solitude  fas fa-clone"></i><span>分类</span></a></li><li><a class="site-page child" href="/tags/"><i class="solitude  fas fa-tags"></i><span>标签</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span>互联</span></a><ul class="menus_item_child"><li><a class="site-page child" href="/links/"><i class="solitude  fas fa-user-group"></i><span>友链</span></a></li><li><a class="site-page child" href="/message/"><i class="solitude  fas fa-comment-alt"></i><span>留言</span></a></li><li><a class="site-page child" href="/recentcomments/"><i class="solitude  fas fa-comments"></i><span>评论</span></a></li><li><a class="site-page child" href="/tlink/"><i class="solitude  fas fa-share-alt-square"></i><span>网站</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span>私人空间</span></a><ul class="menus_item_child"><li><a class="site-page child" href="/essay/"><i class="solitude  fas fa-pen-nib"></i><span>碎语</span></a></li><li><a class="site-page child" href="/bangumis/"><i class="solitude  fab fa-bilibili"></i><span>追番</span></a></li><li><a class="site-page child" href="/music/"><i class="solitude  fas fa-music"></i><span>音吧</span></a></li><li><a class="site-page child" href="/gallery/"><i class="solitude   fas fa-images"></i><span>画馆</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span>关于</span></a><ul class="menus_item_child"><li><a class="site-page child" href="/about/"><i class="solitude  fa-solid fa-address-card"></i><span>本人</span></a></li><li><a class="site-page child" href="/info/"><i class="solitude  fas fa-pager"></i><span>本站</span></a></li></ul></div></div><span class="sidebar-menu-item-title">标签</span><div class="card-tags"><div class="card-tag-cloud"><a href="/tags/%E5%8E%86%E5%8F%B2/">历史<sup>2</sup></a><a href="/tags/%E8%8B%B1%E6%96%87/">英文<sup>2</sup></a><a href="/tags/%E8%8B%B1%E5%9B%BD/">英国<sup>2</sup></a><a href="/tags/%E4%BA%A8%E5%88%A9%E5%85%AB%E4%B8%96/">亨利八世<sup>1</sup></a><a href="/tags/%E4%B8%AA%E4%BA%BA%E5%8D%9A%E5%AE%A2/">个人博客<sup>11</sup></a><a href="/tags/Hexo/">Hexo<sup>1</sup></a><a href="/tags/%E9%83%A8%E7%BD%B2/">部署<sup>6</sup></a><a href="/tags/GitHub/">GitHub<sup>2</sup></a><a href="/tags/%E7%BD%91%E7%AB%99%E5%BC%80%E5%8F%91/">网站开发<sup>4</sup></a><a href="/tags/%E4%B8%AA%E4%BA%BA%E4%B8%BB%E9%A1%B5/">个人主页<sup>2</sup></a><a href="/tags/%E5%86%99%E4%BD%9C/">写作<sup>2</sup></a><a href="/tags/Markdown/">Markdown<sup>2</sup></a><a href="/tags/Solitude/">Solitude<sup>5</sup></a><a href="/tags/Live2D/">Live2D<sup>2</sup></a><a href="/tags/%E9%9D%99%E8%8E%B9%E8%8E%B9/">静莹莹<sup>4</sup></a><a href="/tags/%E9%AD%94%E6%94%B9/">魔改<sup>3</sup></a><a href="/tags/%E7%BE%8E%E5%8C%96/">美化<sup>2</sup></a><a href="/tags/%E8%B5%84%E6%BA%90%E5%88%86%E4%BA%AB/">资源分享<sup>5</sup></a><a href="/tags/%E9%82%AE%E4%BB%B6%E6%A8%A1%E6%9D%BF/">邮件模板<sup>1</sup></a><a href="/tags/Twikoo/">Twikoo<sup>2</sup></a><a href="/tags/Windows/">Windows<sup>3</sup></a><a href="/tags/win11/">win11<sup>3</sup></a><a href="/tags/%E5%BB%BA%E7%AB%99%E8%AE%B0%E5%BD%95/">建站记录<sup>8</sup></a><a href="/tags/%E5%9B%BE%E5%BA%8A/">图床<sup>2</sup></a><a href="/tags/%E5%A4%96%E6%8C%82%E6%A0%87%E7%AD%BE/">外挂标签<sup>1</sup></a><a href="/tags/CloudFlare/">CloudFlare<sup>2</sup></a><a href="/tags/%E5%88%AB%E9%85%B1/">别酱<sup>4</sup></a><a href="/tags/%E5%88%AB%E5%BD%93%E6%AC%A7%E5%B0%BC%E9%85%B1%E4%BA%86%EF%BC%81/">别当欧尼酱了！<sup>4</sup></a><a href="/tags/%E4%BA%8C%E6%AC%A1%E5%85%83/">二次元<sup>5</sup></a><a href="/tags/%E8%A1%A8%E6%83%85%E5%8C%85/">表情包<sup>1</sup></a><a href="/tags/ACGN/">ACGN<sup>5</sup></a><a href="/tags/%E8%B5%84%E6%BA%90%E6%B1%87%E6%80%BB/">资源汇总<sup>2</sup></a><a href="/tags/%E6%89%8B%E5%8A%9E/">手办<sup>1</sup></a><a href="/tags/%E7%B7%92%E5%B1%B1%E3%81%BE%E3%81%B2%E3%82%8D/">緒山まひろ<sup>2</sup></a><a href="/tags/%E4%BF%A1%E6%81%AF%E6%B1%87%E6%80%BB/">信息汇总<sup>1</sup></a><a href="/tags/%E6%9C%8D%E5%8A%A1%E5%99%A8/">服务器<sup>1</sup></a><a href="/tags/Linux/">Linux<sup>1</sup></a><a href="/tags/%E5%A4%B8%E5%85%8B/">夸克<sup>1</sup></a><a href="/tags/Vercel/">Vercel<sup>1</sup></a><a href="/tags/%E5%85%8D%E8%B4%B9%E5%9F%9F%E5%90%8D/">免费域名<sup>1</sup></a><a href="/tags/%E7%99%BD%E5%AB%96%E6%8C%87%E5%8D%97/">白嫖指南<sup>1</sup></a><a href="/tags/Telegram/">Telegram<sup>1</sup></a><a href="/tags/AI/">AI<sup>5</sup></a><a href="/tags/%E7%BC%98%E4%B9%8B%E7%A9%BA/">缘之空<sup>1</sup></a><a href="/tags/Galgame/">Galgame<sup>1</sup></a><a href="/tags/%E8%AF%BB%E5%90%8E%E6%84%9F/">读后感<sup>1</sup></a><a href="/tags/%E8%BF%91%E5%86%B5%E5%85%AC%E5%91%8A/">近况公告<sup>4</sup></a><a href="/tags/%E6%97%A5%E5%B8%B8/">日常<sup>4</sup></a><a href="/tags/%E5%87%BA%E6%B8%B8/">出游<sup>4</sup></a><a href="/tags/%E6%97%85%E8%A1%8C/">旅行<sup>3</sup></a><a href="/tags/%E7%94%9F%E6%97%A5/">生日<sup>1</sup></a><a href="/tags/%E7%94%9F%E6%97%A5%E5%BF%AB%E4%B9%90%EF%BC%81/">生日快乐！<sup>1</sup></a><a href="/tags/%E5%A4%B4%E5%83%8F/">头像<sup>1</sup></a><a href="/tags/Umami/">Umami<sup>1</sup></a><a href="/tags/%E7%BD%91%E7%AB%99%E7%BB%9F%E8%AE%A1/">网站统计<sup>1</sup></a></div></div><span class="sidebar-menu-item-title">网站信息</span><div class="webinfo"><div class="webinfo-item"><div class="item-name">全站字数 :</div><div class="item-count">151.1k</div></div></div></div></div><!-- keyboard--><div id="keyboard-tips"><div class="keyboardTitle">博客快捷键</div><div class="keyboardList"><div class="keyboardItem"><div class="keyGroup"><div class="key">Shift</div><div class="key">K</div></div><div class="keyContent"><div class="content">关闭快捷菜单</div></div></div><div class="keyboardItem"><div class="keyGroup"><div class="key">Shift</div><div class="key">A</div></div><div class="keyContent"><div class="content">打开控制台</div></div></div><div class="keyboardItem"><div class="keyGroup"><div class="key">Shift</div><div class="key">M</div></div><div class="keyContent"><div class="content">播放/暂停音乐</div></div></div><div class="keyboardItem"><div class="keyGroup"><div class="key">Shift</div><div class="key">L</div></div><div class="keyContent"><div class="content">打开友链</div></div></div></div></div><script>const keyboard_addKeyup = (e) => {
+    if (e.key === 'Shift') {
+        document.getElementById('keyboard-tips').classList.remove('show');
+    }
+}
+
+const keyboard_addKeydown = (e) => {
+    const keyboards = [{"name":"关闭快捷菜单","key":"K","func":"keyboard"},{"name":"打开控制台","key":"A","sco":"showConsole"},{"name":"播放/暂停音乐","key":"M","sco":"musicToggle"},{"name":"打开友链","key":"L","url":"/links/"}];
+    if (e.key === 'Shift') {
+        document.getElementById('keyboard-tips').classList.add('show');
+    }
+
+    for (let i = 0; i < keyboards.length; i++) {
+        if (keyboards[i].url) {
+            if (keyboards[i].url.startsWith('http')) {
+                if (e.key === keyboards[i].key) {
+                    window.open(keyboards[i].url);
+                }
+            } else {
+                if (e.key === keyboards[i].key) {
+                    pjax.loadUrl(keyboards[i].url);
+                }
+            }
+        } else if (keyboards[i].sco) {
+            if (e.key === keyboards[i].key) {
+                sco[keyboards[i].sco]();
+            }
+        } else if (keyboards[i].func) {
+            if (e.key === keyboards[i].key) {
+                window[keyboards[i].func]();
+            }
+        }
+    }
+}
+
+function openKeyboard() {
+
+    window.addEventListener('keyup', keyboard_addKeyup);
+
+    window.addEventListener('keydown', keyboard_addKeydown);
+}
+function closeKeyboard() {
+
+    window.removeEventListener('keyup', keyboard_addKeyup);
+
+    window.removeEventListener('keydown', keyboard_addKeydown);
+}
+
+var sco_keyboards = localStorage.getItem('keyboard') === 'true'
+if (sco_keyboards) {
+    openKeyboard();
+    let keyboard = document.getElementById('consoleKeyboard');
+    keyboard?.classList.add('on');
+}</script><!-- righhtside--><div class="needEndHide" id="rightside"><div class="rs_hide"><button class="translate" type="button" title="简繁转换">简</button><button class="mode" type="button" title="显示模式切换" onclick="sco.switchDarkMode()"><i class="fas fa-circle-half-stroke"></i></button><button class="aside pc" type="button" title="侧边栏" onclick="sco.switchHideAside()"><i class="fas fa-arrows-alt-h"></i></button><button class="keyboard pc" type="button" title="键盘快捷键" onclick="sco.switchKeyboard()"><i class="fas fa-keyboard"></i></button></div><div class="rs_show"><button class="config" type="button" title="扩展" onclick="document.querySelector(&quot;.rs_hide&quot;).classList.toggle(&quot;show&quot;)"><i class="fas fa-gear fa-spin"></i></button><button class="mobile toc" type="button" title="目录" onclick="document.querySelector('#card-toc').classList.toggle('open')"><i class="fas fa-list"></i></button><button class="comment" type="button" title="评论" onclick="sco.scrollTo('post-comment')"><i class="fas fa-comment"></i></button><button class="barrage pc" type="button" title="弹" onclick="sco.switchCommentBarrage()"><span>弹</span></button><button class="top" type="button" title="返回顶部" onclick="sco.toTop()"><i class="fas fa-arrow-up"></i><span id="percent">0</span></button></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header"><nav class="show" id="nav"><div id="nav-group"><div id="blog_name"><div class="back-home-button" tabindex="-1"><i class="back-home-button-icon solitude fas fa-bars-progress"></i><div class="back-menu-list-groups"><div class="back-menu-list-group"><div class="back-menu-list-title">博客相关</div><div class="back-menu-list"><a class="back-menu-item" target="_blank" rel="noopener" href="https://github.com/yangle-q/Personal-Blog-Solitude" title="Github 仓库"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/Github.webp" alt="Github 仓库"><span class="back-menu-item-text">Github 仓库</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://solitude.js.org/" title="Soliude 主题文档"><img class="nolazyload back-menu-item-icon" src="https://solitude.js.org/favicon.ico" alt="Soliude 主题文档"><span class="back-menu-item-text">Soliude 主题文档</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://umami.yoxo.top/share/Y01cNJVBzuH69Tbo" title="Umami 数据统计"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/umami1679541696502.webp" alt="Umami 数据统计"><span class="back-menu-item-text">Umami 数据统计</span></a></div></div><div class="back-menu-list-group"><div class="back-menu-list-title">项目</div><div class="back-menu-list"><a class="back-menu-item" target="_blank" rel="noopener" href="https://lemonstar.me" title="柠檬星 主页"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/graphic-5379480_1280.webp" alt="柠檬星 主页"><span class="back-menu-item-text">柠檬星 主页</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://jingyingying.lemonstar.me/" title="静莹莹的小空间"><img class="nolazyload back-menu-item-icon" src="https://jingyingying.lemonstar.me/favicon/favicon-light-32.png" alt="静莹莹的小空间"><span class="back-menu-item-text">静莹莹的小空间</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://birthday.lemonstar.me" title="Happy Birthday"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/favicon.webp" alt="Happy Birthday"><span class="back-menu-item-text">Happy Birthday</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://hellofrom.20100807.xyz" title="HelloFrom."><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/logo.webp" alt="HelloFrom."><span class="back-menu-item-text">HelloFrom.</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://countdown.20100807.xyz" title="生日倒计时"><img class="nolazyload back-menu-item-icon" src="https://countdown.20100807.xyz/favicon.png" alt="生日倒计时"><span class="back-menu-item-text">生日倒计时</span></a></div></div><div class="back-menu-list-group"><div class="back-menu-list-title">工具</div><div class="back-menu-list"><a class="back-menu-item" target="_blank" rel="noopener" href="https://ai.lemonstar.me" title="柠檬星AI"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/deepseek.webp" alt="柠檬星AI"><span class="back-menu-item-text">柠檬星AI</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://cloud.lemonstar.me" title="柠檬星云盘"><img class="nolazyload back-menu-item-icon" src="https://cloud.lemonstar.me/assets/homescreen.png" alt="柠檬星云盘"><span class="back-menu-item-text">柠檬星云盘</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://chatroom.lemonstar.me" title="加密聊天室"><img class="nolazyload back-menu-item-icon" src="https://pic-1.yoxo.top/lock.webp" alt="加密聊天室"><span class="back-menu-item-text">加密聊天室</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://whiteboard.lemonstar.me" title="全能白板"><img class="nolazyload back-menu-item-icon" src="https://whiteboard.lemonstar.me/favicon.ico" alt="全能白板"><span class="back-menu-item-text">全能白板</span></a><a class="back-menu-item" target="_blank" rel="noopener" href="https://cover.lemonstar.me" title="Mini-Cover"><img class="nolazyload back-menu-item-icon" src="https://cover.lemonstar.me/favicon.svg" alt="Mini-Cover"><span class="back-menu-item-text">Mini-Cover</span></a></div></div></div></div><a id="site-name" href="/" title="返回博客主页"><span class="title">柠檬星</span><i class="solitude fas fa-home"></i></a></div><div id="page-name-mask"><div id="page-name"><a id="page-name-text" onclick="sco.toTop()">自建 Umami 网站统计数据</a></div></div><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><span>基地</span></a></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span>仓库</span></a><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="solitude  fas fa-folder-closed"></i><span>目录</span></a></li><li><a class="site-page child" href="/categories/"><i class="solitude  fas fa-clone"></i><span>分类</span></a></li><li><a class="site-page child" href="/tags/"><i class="solitude  fas fa-tags"></i><span>标签</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span>互联</span></a><ul class="menus_item_child"><li><a class="site-page child" href="/links/"><i class="solitude  fas fa-user-group"></i><span>友链</span></a></li><li><a class="site-page child" href="/message/"><i class="solitude  fas fa-comment-alt"></i><span>留言</span></a></li><li><a class="site-page child" href="/recentcomments/"><i class="solitude  fas fa-comments"></i><span>评论</span></a></li><li><a class="site-page child" href="/tlink/"><i class="solitude  fas fa-share-alt-square"></i><span>网站</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span>私人空间</span></a><ul class="menus_item_child"><li><a class="site-page child" href="/essay/"><i class="solitude  fas fa-pen-nib"></i><span>碎语</span></a></li><li><a class="site-page child" href="/bangumis/"><i class="solitude  fab fa-bilibili"></i><span>追番</span></a></li><li><a class="site-page child" href="/music/"><i class="solitude  fas fa-music"></i><span>音吧</span></a></li><li><a class="site-page child" href="/gallery/"><i class="solitude   fas fa-images"></i><span>画馆</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span>关于</span></a><ul class="menus_item_child"><li><a class="site-page child" href="/about/"><i class="solitude  fa-solid fa-address-card"></i><span>本人</span></a></li><li><a class="site-page child" href="/info/"><i class="solitude  fas fa-pager"></i><span>本站</span></a></li></ul></div></div></div><div id="nav-left"></div><div id="nav-right"><div class="nav-button" id="travellings_button"><a class="site-page" target="_blank" rel="noopener" href="https://lemonstar.me" title=""><i class="solitude fas fa-house"></i></a></div><div class="nav-button" id="travellings_button"><a class="site-page" target="_blank" rel="noopener" href="https://www.travellings.cn/go.html" title=""><i class="solitude fas fa-train"></i></a></div><div class="nav-button" id="randomPost_button"><a class="site-page" onclick="toRandomPost()" title="随机一篇文章" href="javascript:void(0);"><i class="solitude fas fa-dice-d6"></i></a></div><div class="nav-button" id="search-button"><a class="site-page social-icon search" href="javascript:void(0);" title="搜索"><i class="solitude fas fa-magnifying-glass"></i></a></div><div class="nav-button" id="nav-console"><a class="console_switchbutton" onclick="sco.showConsole()" title="中控台" href="javascript:void(0);"><label><i class="left"></i><i class="center"></i><i class="right"></i></label></a></div><div id="toggle-menu"><a class="site-page"><i class="solitude fas fa-bars"></i></a></div></div></div></nav><div class="coverdiv" id="coverdiv"><img class="nolazyload" id="post-cover" src="https://pic-2.yoxo.top/Canvas-Ruom-36.webp" alt="自建 Umami 网站统计数据"></div><div id="post-info"><div id="post-firstinfo"><div class="meta-firstline"><a class="post-meta-original" title="该文章为原创文章，注意版权协议">原创</a><span class="post-meta-categories"><a class="post-meta-categories" href="/categories/%E6%95%99%E7%A8%8B/">教程</a></span><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E9%83%A8%E7%BD%B2/"><span class="tags-name tags-punctuation"><i class="solitude fas fa-hashtag"></i>部署</span></a><a class="post-meta__tags" href="/tags/Umami/"><span class="tags-name tags-punctuation"><i class="solitude fas fa-hashtag"></i>Umami</span></a><a class="post-meta__tags" href="/tags/%E7%BD%91%E7%AB%99%E7%BB%9F%E8%AE%A1/"><span class="tags-name tags-punctuation"><i class="solitude fas fa-hashtag"></i>网站统计</span></a></div></div></div></div><h1 class="post-title">自建 Umami 网站统计数据</h1><div id="post-meta"><div class="meta-secondline"><span class="post-meta-date" title="发布于 2026-12-20 19:45:00"><i class="post-meta-icon solitude fas fa-calendar-days"></i><time datetime="2026-12-20T11:45:00.000Z">2026-12-20T11:45:00.000Z</time></span><span class="post-meta-date" title="最后更新于 2026-12-21 19:45:00"><i class="post-meta-icon solitude fas fa-arrows-rotate"></i><time datetime="2026-12-21T11:45:00.000Z">2026-12-21T11:45:00.000Z</time></span><span class="post-meta-wordcount"><i class="post-meta-icon solitude fas fa-file-word" title="文章字数"></i><span class="word-count">3.6k</span><span class="post-meta-separator"></span><i class="post-meta-icon solitude fas fa-clock" title="阅读耗时"></i><span>15 分钟</span></span><span class="post-meta-position" title="作者IP归属地为Mars"><i class="post-meta-icon solitude fas fa-location-dot"></i><span>Mars</span></span><a class="post-meta-pv" href="/post/umami-statistics/" title="文章热度"><i class="post-meta-icon solitude fas fa-fire-flame-curved"></i><span id="twikoo_visitors"><i class="solitude fas fa-spinner fa-spin"></i></span></a><span class="post-meta-commentcount" title="评论数" onclick="sco.scrollTo('post-comment')"><i class="solitude fas fa-comment"></i><a href="/post/umami-statistics/#post-comment"><span class="twikoo-count"><i class="solitude fas fa-spinner fa-spin"></i></span></a></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="post-content article-container"><div class="post-ai"><div class="ai-title"><div class="ai-title-left"><i class="ai-title-icon solitude fas fa-newspaper"></i><div class="ai-title-text">文章摘要</div></div><div class="ai-tag" id="ai-tag">静莹莹</div></div><div class="ai-explanation" style="display: block;"></div></div><h1 id="前言"><a href="#前言" class="headerlink" title="前言"></a>前言</h1><p>最近 Aiven 不是要关闭 MySQL 服务了嘛，然后我就说正好趁这个机会升级了一下 Umami，但是问题是 Umami 3 之后就不再支持 MySQL 了，必须要使用 PostgreSQL，但是问题是我之前完全没学过 SQL，所以就只能求助于 GPT 大人了，然后就是各种各样搞了好久，我是11月24号开始迁移的，中间隔了快一个月，到12月18号才迁移完，Aiven是12月21号就关闭服务了，所以真的是ぎりぎり限界，中间还因为意外把半成品的数据库文件覆盖了 Aiven 的数据库导致11.26开始我的老的 Umami 就不记录数据了，所以11.26~12.18的数据直接没了…… 不过最后幸好除了11.26~12.18的数据之外其他的数据都无事迁移成功了，然后我就想都这么多灾多难了不<del>水</del>更新一篇文章不行啊，所以就正好顺便写了一篇自建 Umami 的教程，其实老早就开始想写了，但是因为这东西确实有点复杂所以一直懒得动笔，这次不写说不定后面就没机会了，所以就趁机写出来了。</p>
+<p>不出意外的话这大概是本博客2026年最后一篇文章了……顺便一提最近一直看到2027怎么样怎么样的，总感觉现在已经到2027了，一看日历怎么还在2026www</p>
+<p>那 Umami 的优势嘛简单来说就是自建嘛，数据全都掌握在你手上，然后就是免费，因为现在的网站数据统计基本上能用得稳定一点的（像不算子这样的）都是收费的，我感觉为了看个网站流量要专门多花一笔开销我是觉得不合算，本来还有一个不怕外部的网站数据统计服务商跑路的，但是现在看来不用服务器建 Umami 的话还要担心你的免费数据库会不会跑路（我这次就是数据库跑路了🤣），你的无服务器部署平台会不会跑路，总体来说并没有更省心。除非你说你跑在自己的服务器上，数据库也放自己服务器，这样就只用担心服务器厂商跑路了（bushi lol）。总之就是有利也有弊啦，如果你愿意花点时间配置和维护一套 Umami 系统而不是更倾向于花钱解决问题的话，Umami 可能会比较适合你，要不然就可以找不算子这样的平台，出什么问题了还有专门的人员给你解决，相对来说会更省心一点。</p>
+<p>那我这次演示用的 Umami 版本的话是 3.5.1，后续更新的版本配置方法就可能不同了，如果你看见这篇文章时已经经过较大的版本更新了的话，请谨慎参考哦~</p>
+<p>那我们就话不多说，赶紧开始吧！</p>
+<h1 id="教程"><a href="#教程" class="headerlink" title="教程"></a>教程</h1><h2 id="1-注册账号"><a href="#1-注册账号" class="headerlink" title="1. 注册账号"></a>1. 注册账号</h2><p>我们这次要注册的一共有三个账号：Github 用于获取 Umami 源码，Vercel 无服务器部署，还有 Neon 提供免费 PostgreSQL 数据库服务。已经有的就可以跳过了。</p>
+
+<div class="liushen-tag-link">
+  <a class="tag-Link" target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=https://github.com/">
+    <div class="tag-link-tips">⚠️ 这不是我的网站哦！我可不知道它安不安全</div>
+    <div class="tag-link-bottom">
+      <div class="tag-link-left" style="background-image: url(https://api.xinac.net/icon/?url=github.com)" onerror="this.style.backgroundImage='url(/images/default-avatar.webp)'"></div>
+      <div class="tag-link-right">
+        <div class="tag-link-title">GitHub</div>
+        <div class="tag-link-sitename">Change is constant</div>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </div>
+  </a>
+</div>
+
+
+<div class="liushen-tag-link">
+  <a class="tag-Link" target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=https://vercel.com/">
+    <div class="tag-link-tips">⚠️ 这不是我的网站哦！我可不知道它安不安全</div>
+    <div class="tag-link-bottom">
+      <div class="tag-link-left" style="background-image: url(https://api.xinac.net/icon/?url=vercel.com)" onerror="this.style.backgroundImage='url(/images/default-avatar.webp)'"></div>
+      <div class="tag-link-right">
+        <div class="tag-link-title">Vercel</div>
+        <div class="tag-link-sitename">Agentic Infrastructure</div>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </div>
+  </a>
+</div>
+
+
+<div class="liushen-tag-link">
+  <a class="tag-Link" target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=https://neon.tech">
+    <div class="tag-link-tips">⚠️ 这不是我的网站哦！我可不知道它安不安全</div>
+    <div class="tag-link-bottom">
+      <div class="tag-link-left" style="background-image: url(https://api.xinac.net/icon/?url=neon.tech)" onerror="this.style.backgroundImage='url(/images/default-avatar.webp)'"></div>
+      <div class="tag-link-right">
+        <div class="tag-link-title">Neon</div>
+        <div class="tag-link-sitename">Postgres backends for apps and agents</div>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </div>
+  </a>
+</div>
+
+<p>Neon 在创建账号的时候会有一段引导你创建项目等的引导页面，直接跟着走就行</p>
+<h2 id="2-Fork-仓库"><a href="#2-Fork-仓库" class="headerlink" title="2. Fork 仓库"></a>2. Fork 仓库</h2><p>在Github打开下面的仓库：</p>
+<div class="repo-card">
+  <a class="name-mhvyd69qz repo-title fancybox" target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=https://github.com/umami-software/umami"></a>
+  <p class="desc-mhvyd69qz repo-desc"></p>
+  <div class="repo-gist">
+    <i class="fas fa-star"></i>
+    <span class="star-mhvyd69qz"></span>
+    <i class="fas fa-code-branch"></i>
+    <span class="fork-mhvyd69qz"></span>
+  </div>
+  <img class="lang-mhvyd69qz repo-language no-lightbox">
+  <script>
+    fetch('https://api.github.com/repos/umami-software/umami')
+      .then(res => res.json())
+      .then(data => {
+        document.querySelector('.name-mhvyd69qz').innerText = data.name;
+        document.querySelector('.desc-mhvyd69qz').innerText = data.description;
+        document.querySelector('.star-mhvyd69qz').innerText = data.stargazers_count;
+        document.querySelector('.fork-mhvyd69qz').innerText = data.forks_count;
+        document.querySelector('.lang-mhvyd69qz').src = 'https://skillicons.dev/icons?i=' + data.language.toLowerCase();
+    });
+  </script>
+  </div>
+
+<p>然后打开仓库里面的 <code>package.json</code>, 找到 <code>"version":</code> 字段查看版本。这里使用3.5.1版演示。</p>
+<p>回到仓库主页面，点击仓库最上面的Fork，Owner选择你自己，然后点击Fork。</p>
+<p>Fork好之后就会进入你自己的Umami仓库。</p>
+<h2 id="3-创建Neon数据库"><a href="#3-创建Neon数据库" class="headerlink" title="3. 创建Neon数据库"></a>3. 创建Neon数据库</h2><p>按照官方引导页面的引导创建成功账号和项目后，在主页直接点击你的项目打开。</p>
+<p><img src="https://pic-2.yoxo.top/20261213155011192.webp"></p>
+<p>点击左边的“Connect”</p>
+<p><img src="https://pic-2.yoxo.top/20261213155051046.webp"></p>
+<p>进去之后，点击下面的“Show Password”，再打开“Connection pooling”，最后点击“Copy snippet”，连接地址就会被拷贝到你的剪切板里面。保存在本地。</p>
+<p><img src="https://pic-2.yoxo.top/20261213155146142.webp"></p>
+<h2 id="4-Vercel-部署"><a href="#4-Vercel-部署" class="headerlink" title="4. Vercel 部署"></a>4. Vercel 部署</h2><p>在 Vercel 主页点击“Create New”，再点击“Project”，新建项目。</p>
+<p><img src="https://pic-2.yoxo.top/20261213153826321.webp"></p>
+<p>在下面列表找到你的 Umami 仓库，没有就搜索。</p>
+<p><img src="https://pic-2.yoxo.top/20261213153929496.webp"></p>
+<p>点击“Import”。</p>
+<p>接下来到配置页面。</p>
+<p><img src="https://pic-2.yoxo.top/20261213155753636.webp"></p>
+<p>展开“Environment Variables”，在三栏中填入三个数值：</p>
+<table>
+<thead>
+<tr>
+<th>栏</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Key</td>
+<td><code>DATABASE_URL</code></td>
+</tr>
+<tr>
+<td>Value</td>
+<td>刚刚复制的连接地址</td>
+</tr>
+<tr>
+<td>Environment</td>
+<td>Production and Preview</td>
+</tr>
+</tbody></table>
+<p>并且不要忘记点击旁边的小锁，保存为密钥。</p>
+<div class="note danger flat"><i class="solitude fas fa-circle-exclamation"></i><p>如果不保存为密钥的话，你的密码就会被明文储存，任何有权预览此项目的人都可以看到，并且很容易泄露</p></div>
+
+<p>接下来再你的电脑上搜索“Powershell”并打开，执行下列命令：</p>
+<figure class="highlight powershell"><table><tbody><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$PSVersionTable</span>.PSVersion.Major</span><br></pre></td></tr></tbody></table></figure>
+
+<p>如果输出的数字是“7”的话，运行下列命令生成密钥：</p>
+<figure class="highlight powershell"><table><tbody><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$bytes</span> = <span class="built_in">New-Object</span> byte[] <span class="number">32</span></span><br><span class="line"><span class="variable">$rng</span> = [<span class="type">System.Security.Cryptography.RandomNumberGenerator</span>]::Create()</span><br><span class="line"><span class="variable">$rng</span>.GetBytes(<span class="variable">$bytes</span>)</span><br><span class="line"><span class="variable">$secret</span> = [<span class="type">Convert</span>]::ToHexString(<span class="variable">$bytes</span>).ToLower()</span><br><span class="line"><span class="variable">$rng</span>.Dispose()</span><br><span class="line"><span class="variable">$secret</span></span><br></pre></td></tr></tbody></table></figure>
+
+<p>如果输出的是“5”，运行：</p>
+<figure class="highlight powershell"><table><tbody><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$bytes</span> = <span class="built_in">New-Object</span> byte[] <span class="number">32</span></span><br><span class="line"><span class="variable">$rng</span> = <span class="built_in">New-Object</span> System.Security.Cryptography.RNGCryptoServiceProvider</span><br><span class="line"><span class="variable">$rng</span>.GetBytes(<span class="variable">$bytes</span>)</span><br><span class="line"><span class="variable">$secret</span> = ([<span class="type">System.BitConverter</span>]::ToString(<span class="variable">$bytes</span>) <span class="operator">-replace</span> <span class="string">'-'</span>, <span class="string">''</span>).ToLowerInvariant()</span><br><span class="line"><span class="variable">$rng</span>.Dispose()</span><br><span class="line"><span class="variable">$secret</span></span><br></pre></td></tr></tbody></table></figure>
+
+<p>再点击“Add More”新建一个Environment Variable，填入三个数值：</p>
+<table>
+<thead>
+<tr>
+<th>栏</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Key</td>
+<td><code>APP_SECRET</code></td>
+</tr>
+<tr>
+<td>Value</td>
+<td>刚刚在powershel生成的密钥</td>
+</tr>
+<tr>
+<td>Environment</td>
+<td>Production and Preview</td>
+</tr>
+</tbody></table>
+<p>最后点击“Create Project”</p>
+<p>往下拉，直接点击“Deploy”</p>
+<p><img src="https://pic-2.yoxo.top/20261213154426871.webp"></p>
+<p>等待项目部署成功。</p>
+<h2 id="5-绑定自定义域名"><a href="#5-绑定自定义域名" class="headerlink" title="5. 绑定自定义域名"></a>5. 绑定自定义域名</h2><p>这里因为Vercel的域名国内被墙了，所以要自定义一个域名。</p>
+<p>进入Vercel面板 -&gt; 你的项目的配置页面，点击左边导航栏的 Domains，然后点 Add Existing，新增域名。</p>
+<p>在框里输入你的域名。</p>
+<p>如果没有域名的话可以看我这篇文章</p>
+
+<div class="liushen-tag-link">
+  <a class="tag-Link" target="_blank" rel="noopener" href="https://blog.lemonstar.me/post/free-domain/">
+    <div class="tag-link-tips">🛡️ 这是我的网站哦！放心点~</div>
+    <div class="tag-link-bottom">
+      <div class="tag-link-left" style="background-image: url(https://api.xinac.net/icon/?url=lemonstar.me)" onerror="this.style.backgroundImage='url(/images/default-avatar.webp)'"></div>
+      <div class="tag-link-right">
+        <div class="tag-link-title">如何注册免费域名并托管到CloudFlare</div>
+        <div class="tag-link-sitename">2025.6.10</div>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </div>
+  </a>
+</div>
+
+<p><img src="https://pic-2.yoxo.top/20261104194559874.webp" alt="域名管理页面"></p>
+<p>输入一个子域名，选择Connect to an environment，然后点击Add Domain。</p>
+<p><img src="https://pic-2.yoxo.top/20261104200102007.webp" alt="新增域名页面"></p>
+<p><img src="https://pic-2.yoxo.top/20261104194834744.webp" alt="配置DNS"></p>
+<p>这里就要你配置DNS了，点击“View DNS configuration”，查看DNS配置方式。</p>
+<p><img src="https://pic-2.yoxo.top/20261104195114695.webp" alt="DNS配置方式"></p>
+<p>找到你的DNS服务商（图示是 CloudFlare），然后在DNS页面按照Vercel的指示添加一个CNAME记录。</p>
+<p><img src="https://pic-1.yoxo.top/Snipaste_2025-06-01_01-47-24.webp" alt="CloudFlare DNS页面"></p>
+<p><img src="https://pic-1.yoxo.top/Snipaste_2025-06-01_01-49-37.webp" alt="CloudFlare添加DNS"></p>
+<p>注意：Vercel配置信息页面上的Proxy：Disabled代表不通过DNS服务商代理流量，操作的时候要根据DNS服务商的指示关闭“通过DNS服务商代理流量”（CloudFlare就是代理状态下面的开关关掉）</p>
+<p>然后返回配置信息页面，就可以看到它已经在自动给你的网站加SSL（HTTPS）证书了。</p>
+<p>等个三五分钟，你的Umami就可以访问啦！</p>
+<h2 id="6-添加用户和网站"><a href="#6-添加用户和网站" class="headerlink" title="6. 添加用户和网站"></a>6. 添加用户和网站</h2><p>打开绑定的域名，进入登录页面</p>
+<p><img src="https://pic-2.yoxo.top/20261218093922118.webp"></p>
+<p>Umami默认的账户是<code>admin</code>，默认密码是<code>umami</code>，进去之后这里 Umami 会强制让你设置新密码，所以根据它的提示马上设置新密码。</p>
+<p>设完密码进入主页，点击下面的admin -&gt; settings</p>
+<p><img src="https://pic-2.yoxo.top/20261218095546054.webp"></p>
+<p>找到teams，点击“Create Team”，名字随便取</p>
+<p><img src="https://pic-2.yoxo.top/20261218095628486.webp"></p>
+<p>进入之后，临时保存Access Code（我打码的那个）到本地。</p>
+<p><img src="https://pic-2.yoxo.top/20261218095743596.webp"></p>
+<p>再点击下面的admin，点击Admin，进入“Users”，点击“Create User”，名字设为“website”。密码自选，Role选“View Only”</p>
+<p><img src="https://pic-2.yoxo.top/20261218104429971.webp"></p>
+<p>点击下方 logout，重新使用 Website 用户的身份登录（用户名：website；密码：你刚刚设的）</p>
+<p><img src="https://pic-2.yoxo.top/20261218101603583.webp"></p>
+<p>进入 website -&gt; settings。</p>
+<p><img src="https://pic-2.yoxo.top/20261218101758070.webp"></p>
+<p>进入 Teams，点击“Join Team”，填入你刚刚在 admin 账户复制的 Access Code</p>
+<p><img src="https://pic-2.yoxo.top/20261218101850089.webp"></p>
+<p>重新登录admin账号，在上方切换到你的 team，点击“Add Website”</p>
+<p><img src="https://pic-2.yoxo.top/20261218102140145.webp"></p>
+<p>填入网站名称和域名（不带https://）并进入。</p>
+<p><img src="https://pic-2.yoxo.top/20261218102526829.webp"></p>
+<h1 id="7-为你的网站添加-Umami-追踪代码"><a href="#7-为你的网站添加-Umami-追踪代码" class="headerlink" title="7. 为你的网站添加 Umami 追踪代码"></a>7. 为你的网站添加 Umami 追踪代码</h1><p>在网站页面中点击“edit”，找到“Tracking Code”并复制（我已将我的关键信息打码）</p>
+<p><img src="https://pic-2.yoxo.top/20261218112712458.webp"></p>
+<p>按照你的网站的方式插入网站的<code>&lt;head&gt;</code>标签中。</p>
+<p>示例：如果你用的是html</p>
+<figure class="highlight html"><table><tbody><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">html</span>&gt;</span></span><br><span class="line"></span><br><span class="line">	<span class="tag">&lt;<span class="name">head</span>&gt;</span></span><br><span class="line">		<span class="tag">&lt;<span class="name">title</span>&gt;</span>柠檬星 | 天空就是一杯橘子味的柠檬汽水<span class="tag">&lt;/<span class="name">title</span>&gt;</span></span><br><span class="line">		<span class="tag">&lt;<span class="name">script</span> <span class="attr">defer</span> <span class="attr">src</span>=<span class="string">"（以你的为准）"</span> <span class="attr">data-website-id</span>=<span class="string">"（以你的为准）"</span>&gt;</span><span class="tag">&lt;/<span class="name">script</span>&gt;</span></span><br><span class="line">	<span class="tag">&lt;/<span class="name">head</span>&gt;</span></span><br></pre></td></tr></tbody></table></figure>
+
+<p>或你使用的是 hexo 主题（使用solitude主题为例）</p>
+<figure class="highlight yaml"><table><tbody><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">extends:</span></span><br><span class="line">  <span class="comment"># Insert in head</span></span><br><span class="line">  <span class="comment"># 插入到 head</span></span><br><span class="line">  <span class="attr">head:</span></span><br><span class="line">    <span class="comment"># Umami</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">&lt;script</span> <span class="string">defer</span> <span class="string">src="（以你的为准）"</span> <span class="string">data-website-id="（以你的为准）"&gt;&lt;/script&gt;</span></span><br></pre></td></tr></tbody></table></figure>
+
+<p>修改完之后部署网站，确定现在上线运行的是带有追踪代码的版本。</p>
+<h1 id="8-创建访问数据API"><a href="#8-创建访问数据API" class="headerlink" title="8. 创建访问数据API"></a>8. 创建访问数据API</h1><p>这一步是可选项，因为 Umami 已经开始记录网站数据了，所以说最核心的部分已经完成了。如果你希望通过调用一个API可以获得网站的访问数据的话，可以接着往下做。</p>
+<h2 id="创建-Cloudflare-Worker"><a href="#创建-Cloudflare-Worker" class="headerlink" title="创建 Cloudflare Worker"></a>创建 Cloudflare Worker</h2><p>先注册一个 Cloudflare 账号（没有的话）</p>
+
+<div class="liushen-tag-link">
+  <a class="tag-Link" target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=https://www.cloudflare.com/zh-cn/">
+    <div class="tag-link-tips">⚠️ 这不是我的网站哦！我可不知道它安不安全</div>
+    <div class="tag-link-bottom">
+      <div class="tag-link-left" style="background-image: url(https://api.xinac.net/icon/?url=cloudflare.com)" onerror="this.style.backgroundImage='url(/images/default-avatar.webp)'"></div>
+      <div class="tag-link-right">
+        <div class="tag-link-title">CloudFlare 官网</div>
+        <div class="tag-link-sitename">Build for the agent era</div>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </div>
+  </a>
+</div>
+
+<p>点击侧边栏“计算” -&gt; Workers 和 Pages，点击右上角的“创建应用程序”。</p>
+<p><img src="https://pic-2.yoxo.top/20261129194901680.webp"></p>
+<p>点击“从Hello World 开始”，一路继续直到创建成功（出现像下面的界面）。名字可以自己命名。</p>
+<p><img src="https://pic-2.yoxo.top/20261218200102833.webp"></p>
+<h2 id="编辑代码"><a href="#编辑代码" class="headerlink" title="编辑代码"></a>编辑代码</h2><p>点击“编辑代码”进入 worker 代码编辑页面。清空编辑区块内所有代码并替换为以下代码</p>
+<figure class="highlight javascript"><table><tbody><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br><span class="line">166</span><br><span class="line">167</span><br><span class="line">168</span><br><span class="line">169</span><br><span class="line">170</span><br><span class="line">171</span><br><span class="line">172</span><br><span class="line">173</span><br><span class="line">174</span><br><span class="line">175</span><br><span class="line">176</span><br><span class="line">177</span><br><span class="line">178</span><br><span class="line">179</span><br><span class="line">180</span><br><span class="line">181</span><br><span class="line">182</span><br><span class="line">183</span><br><span class="line">184</span><br><span class="line">185</span><br><span class="line">186</span><br><span class="line">187</span><br><span class="line">188</span><br><span class="line">189</span><br><span class="line">190</span><br><span class="line">191</span><br><span class="line">192</span><br><span class="line">193</span><br><span class="line">194</span><br><span class="line">195</span><br><span class="line">196</span><br><span class="line">197</span><br><span class="line">198</span><br><span class="line">199</span><br><span class="line">200</span><br><span class="line">201</span><br><span class="line">202</span><br><span class="line">203</span><br><span class="line">204</span><br><span class="line">205</span><br><span class="line">206</span><br><span class="line">207</span><br><span class="line">208</span><br><span class="line">209</span><br><span class="line">210</span><br><span class="line">211</span><br><span class="line">212</span><br><span class="line">213</span><br><span class="line">214</span><br><span class="line">215</span><br><span class="line">216</span><br><span class="line">217</span><br><span class="line">218</span><br><span class="line">219</span><br><span class="line">220</span><br><span class="line">221</span><br><span class="line">222</span><br><span class="line">223</span><br><span class="line">224</span><br><span class="line">225</span><br><span class="line">226</span><br><span class="line">227</span><br><span class="line">228</span><br><span class="line">229</span><br><span class="line">230</span><br><span class="line">231</span><br><span class="line">232</span><br><span class="line">233</span><br><span class="line">234</span><br><span class="line">235</span><br><span class="line">236</span><br><span class="line">237</span><br><span class="line">238</span><br><span class="line">239</span><br><span class="line">240</span><br><span class="line">241</span><br><span class="line">242</span><br><span class="line">243</span><br><span class="line">244</span><br><span class="line">245</span><br><span class="line">246</span><br><span class="line">247</span><br><span class="line">248</span><br><span class="line">249</span><br><span class="line">250</span><br><span class="line">251</span><br><span class="line">252</span><br><span class="line">253</span><br><span class="line">254</span><br><span class="line">255</span><br><span class="line">256</span><br><span class="line">257</span><br><span class="line">258</span><br><span class="line">259</span><br><span class="line">260</span><br><span class="line">261</span><br><span class="line">262</span><br><span class="line">263</span><br><span class="line">264</span><br><span class="line">265</span><br><span class="line">266</span><br><span class="line">267</span><br><span class="line">268</span><br><span class="line">269</span><br><span class="line">270</span><br><span class="line">271</span><br></pre></td><td class="code"><pre><span class="line"><span class="title function_">addEventListener</span>(<span class="string">'fetch'</span>, <span class="function"><span class="params">event</span> =&gt;</span> {</span><br><span class="line">    event.<span class="title function_">respondWith</span>(<span class="title function_">handleRequest</span>(event));</span><br><span class="line">});</span><br><span class="line"></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"><span class="comment">// Umami 3.5.1 API Configuration</span></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">API_BASE_URL</span> = <span class="string">''</span>;</span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">API_KEY</span> = <span class="string">''</span>;       <span class="comment">// Umami API Key</span></span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">WEBSITE_ID</span> = <span class="string">''</span>;  <span class="comment">// Website ID</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">CACHE_KEY</span> = <span class="string">'umami_cache'</span>;</span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">CACHE_TIME</span> = <span class="number">600</span> * <span class="number">1000</span>; <span class="comment">// 10 minutes</span></span><br><span class="line"></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"><span class="comment">// CORS</span></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">CORS_HEADERS</span> = {</span><br><span class="line">    <span class="string">'Access-Control-Allow-Origin'</span>: <span class="string">'*'</span>,</span><br><span class="line">    <span class="string">'Access-Control-Allow-Methods'</span>: <span class="string">'GET, OPTIONS'</span>,</span><br><span class="line">    <span class="string">'Access-Control-Allow-Headers'</span>: <span class="string">'Content-Type, Authorization'</span>,</span><br><span class="line">};</span><br><span class="line"></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"><span class="comment">// JSON Response</span></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">jsonResponse</span>(<span class="params">data, status = <span class="number">200</span></span>) {</span><br><span class="line">    <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Response</span>(<span class="title class_">JSON</span>.<span class="title function_">stringify</span>(data), {</span><br><span class="line">        status,</span><br><span class="line">        <span class="attr">headers</span>: {</span><br><span class="line">            <span class="string">'Content-Type'</span>: <span class="string">'application/json; charset=utf-8'</span>,</span><br><span class="line">            ...<span class="variable constant_">CORS_HEADERS</span>,</span><br><span class="line">            <span class="string">'Cache-Control'</span>: <span class="string">'no-store'</span>,</span><br><span class="line">        },</span><br><span class="line">    });</span><br><span class="line">}</span><br><span class="line"></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"><span class="comment">// Umami 3.5.1 API</span></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">function</span> <span class="title function_">fetchUmamiData</span>(<span class="params">startAt, endAt</span>) {</span><br><span class="line">    <span class="keyword">const</span> url = <span class="keyword">new</span> <span class="title function_">URL</span>(</span><br><span class="line">        <span class="string">`/api/websites/<span class="subst">${WEBSITE_ID}</span>/stats`</span>,</span><br><span class="line">        <span class="variable constant_">API_BASE_URL</span></span><br><span class="line">    );</span><br><span class="line"></span><br><span class="line">    url.<span class="property">searchParams</span>.<span class="title function_">set</span>(<span class="string">'startAt'</span>, startAt);</span><br><span class="line">    url.<span class="property">searchParams</span>.<span class="title function_">set</span>(<span class="string">'endAt'</span>, endAt);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">const</span> response = <span class="keyword">await</span> <span class="title function_">fetch</span>(url.<span class="title function_">toString</span>(), {</span><br><span class="line">        <span class="attr">method</span>: <span class="string">'GET'</span>,</span><br><span class="line">        <span class="attr">headers</span>: {</span><br><span class="line">            <span class="string">'Authorization'</span>: <span class="string">`Bearer <span class="subst">${API_KEY}</span>`</span>,</span><br><span class="line">            <span class="string">'Accept'</span>: <span class="string">'application/json'</span>,</span><br><span class="line">        },</span><br><span class="line">    });</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (!response.<span class="property">ok</span>) {</span><br><span class="line">        <span class="keyword">const</span> errorText = <span class="keyword">await</span> response.<span class="title function_">text</span>();</span><br><span class="line"></span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">Error</span>(</span><br><span class="line">            <span class="string">`Umami API Error <span class="subst">${response.status}</span>: <span class="subst">${errorText}</span>`</span></span><br><span class="line">        );</span><br><span class="line">    }</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> response.<span class="title function_">json</span>();</span><br><span class="line">}</span><br><span class="line"></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"><span class="comment">// Get Metric Value</span></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line"><span class="comment">// Umami 3.5.1: pageviews / visitors are numbers.</span></span><br><span class="line"><span class="comment">// Also supports the old { value: number } structure.</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">getMetric</span>(<span class="params">data, key</span>) {</span><br><span class="line">    <span class="keyword">const</span> value = data?.[key];</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (<span class="keyword">typeof</span> value === <span class="string">'number'</span>) {</span><br><span class="line">        <span class="keyword">return</span> value;</span><br><span class="line">    }</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (<span class="keyword">typeof</span> value === <span class="string">'string'</span> &amp;&amp; value.<span class="title function_">trim</span>() !== <span class="string">''</span>) {</span><br><span class="line">        <span class="keyword">const</span> parsed = <span class="title class_">Number</span>(value);</span><br><span class="line">        <span class="keyword">return</span> <span class="title class_">Number</span>.<span class="built_in">isFinite</span>(parsed) ? parsed : <span class="literal">null</span>;</span><br><span class="line">    }</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (value &amp;&amp; <span class="keyword">typeof</span> value === <span class="string">'object'</span>) {</span><br><span class="line">        <span class="keyword">const</span> oldValue = value.<span class="property">value</span>;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> (<span class="keyword">typeof</span> oldValue === <span class="string">'number'</span>) {</span><br><span class="line">            <span class="keyword">return</span> oldValue;</span><br><span class="line">        }</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> (<span class="keyword">typeof</span> oldValue === <span class="string">'string'</span>) {</span><br><span class="line">            <span class="keyword">const</span> parsed = <span class="title class_">Number</span>(oldValue);</span><br><span class="line">            <span class="keyword">return</span> <span class="title class_">Number</span>.<span class="built_in">isFinite</span>(parsed) ? parsed : <span class="literal">null</span>;</span><br><span class="line">        }</span><br><span class="line">    }</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> <span class="literal">null</span>;</span><br><span class="line">}</span><br><span class="line"></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"><span class="comment">// Date Helpers</span></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line"><span class="comment">// Use UTC+8 (Asia/Shanghai) for today's boundaries.</span></span><br><span class="line"><span class="comment">// Cloudflare Workers run in UTC by default.</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">getChinaTodayStart</span>(<span class="params">timestamp</span>) {</span><br><span class="line">    <span class="keyword">const</span> offset = <span class="number">8</span> * <span class="number">60</span> * <span class="number">60</span> * <span class="number">1000</span>;</span><br><span class="line">    <span class="keyword">const</span> localTime = <span class="keyword">new</span> <span class="title class_">Date</span>(timestamp + offset);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> <span class="title class_">Date</span>.<span class="title function_">UTC</span>(</span><br><span class="line">        localTime.<span class="title function_">getUTCFullYear</span>(),</span><br><span class="line">        localTime.<span class="title function_">getUTCMonth</span>(),</span><br><span class="line">        localTime.<span class="title function_">getUTCDate</span>()</span><br><span class="line">    ) - offset;</span><br><span class="line">}</span><br><span class="line"></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"><span class="comment">// Main Handler</span></span><br><span class="line"><span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">function</span> <span class="title function_">handleRequest</span>(<span class="params">event</span>) {</span><br><span class="line">    <span class="keyword">const</span> request = event.<span class="property">request</span>;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// Handle CORS preflight.</span></span><br><span class="line">    <span class="keyword">if</span> (request.<span class="property">method</span> === <span class="string">'OPTIONS'</span>) {</span><br><span class="line">        <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Response</span>(<span class="literal">null</span>, {</span><br><span class="line">            <span class="attr">status</span>: <span class="number">204</span>,</span><br><span class="line">            <span class="attr">headers</span>: <span class="variable constant_">CORS_HEADERS</span>,</span><br><span class="line">        });</span><br><span class="line">    }</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (request.<span class="property">method</span> !== <span class="string">'GET'</span>) {</span><br><span class="line">        <span class="keyword">return</span> <span class="title function_">jsonResponse</span>({</span><br><span class="line">            <span class="attr">error</span>: <span class="string">'Method Not Allowed'</span>,</span><br><span class="line">        }, <span class="number">405</span>);</span><br><span class="line">    }</span><br><span class="line"></span><br><span class="line">    <span class="comment">// Check configuration.</span></span><br><span class="line">    <span class="keyword">if</span> (!<span class="variable constant_">API_BASE_URL</span> || !<span class="variable constant_">API_KEY</span> || !<span class="variable constant_">WEBSITE_ID</span>) {</span><br><span class="line">        <span class="keyword">return</span> <span class="title function_">jsonResponse</span>({</span><br><span class="line">            <span class="attr">error</span>: <span class="string">'Missing Umami API configuration'</span>,</span><br><span class="line">        }, <span class="number">500</span>);</span><br><span class="line">    }</span><br><span class="line"></span><br><span class="line">    <span class="keyword">const</span> cache = <span class="keyword">await</span> caches.<span class="title function_">open</span>(<span class="variable constant_">CACHE_KEY</span>);</span><br><span class="line"></span><br><span class="line">    <span class="comment">// Use a GET-only cache key.</span></span><br><span class="line">    <span class="keyword">const</span> cacheKey = <span class="keyword">new</span> <span class="title class_">Request</span>(request.<span class="property">url</span>, {</span><br><span class="line">        <span class="attr">method</span>: <span class="string">'GET'</span>,</span><br><span class="line">    });</span><br><span class="line"></span><br><span class="line">    <span class="comment">// ==================================================</span></span><br><span class="line">    <span class="comment">// Cache</span></span><br><span class="line">    <span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">const</span> cachedResponse = <span class="keyword">await</span> cache.<span class="title function_">match</span>(cacheKey);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (cachedResponse) {</span><br><span class="line">        <span class="keyword">const</span> cachedData = <span class="keyword">await</span> cachedResponse.<span class="title function_">clone</span>().<span class="title function_">json</span>();</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> (</span><br><span class="line">            cachedData.<span class="property">timestamp</span> &amp;&amp;</span><br><span class="line">            <span class="title class_">Date</span>.<span class="title function_">now</span>() - cachedData.<span class="property">timestamp</span> &lt; <span class="variable constant_">CACHE_TIME</span></span><br><span class="line">        ) {</span><br><span class="line">            <span class="keyword">return</span> <span class="title function_">jsonResponse</span>(cachedData.<span class="property">data</span>);</span><br><span class="line">        }</span><br><span class="line">    }</span><br><span class="line"></span><br><span class="line">    <span class="comment">// ==================================================</span></span><br><span class="line">    <span class="comment">// Calculate Date Ranges</span></span><br><span class="line">    <span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">const</span> now = <span class="title class_">Date</span>.<span class="title function_">now</span>();</span><br><span class="line"></span><br><span class="line">    <span class="keyword">const</span> todayStart = <span class="title function_">getChinaTodayStart</span>(now);</span><br><span class="line">    <span class="keyword">const</span> yesterdayStart = todayStart - <span class="number">86400000</span>;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// Rolling 30-day and 365-day periods.</span></span><br><span class="line">    <span class="keyword">const</span> lastMonthStart = now - <span class="number">30</span> * <span class="number">86400000</span>;</span><br><span class="line">    <span class="keyword">const</span> lastYearStart = now - <span class="number">365</span> * <span class="number">86400000</span>;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// All-time statistics since January 1, 2020.</span></span><br><span class="line">    <span class="keyword">const</span> totalStart = <span class="keyword">new</span> <span class="title class_">Date</span>(<span class="string">'2020-01-01T00:00:00+08:00'</span>).<span class="title function_">getTime</span>();</span><br><span class="line"></span><br><span class="line">    <span class="comment">// ==================================================</span></span><br><span class="line">    <span class="comment">// Fetch Statistics</span></span><br><span class="line">    <span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">try</span> {</span><br><span class="line">        <span class="keyword">const</span> [</span><br><span class="line">            todayData,</span><br><span class="line">            yesterdayData,</span><br><span class="line">            lastMonthData,</span><br><span class="line">            lastYearData,</span><br><span class="line">            totalData,</span><br><span class="line">        ] = <span class="keyword">await</span> <span class="title class_">Promise</span>.<span class="title function_">all</span>([</span><br><span class="line">            <span class="title function_">fetchUmamiData</span>(todayStart, now),</span><br><span class="line">            <span class="title function_">fetchUmamiData</span>(yesterdayStart, todayStart),</span><br><span class="line">            <span class="title function_">fetchUmamiData</span>(lastMonthStart, now),</span><br><span class="line">            <span class="title function_">fetchUmamiData</span>(lastYearStart, now),</span><br><span class="line">            <span class="title function_">fetchUmamiData</span>(totalStart, now),</span><br><span class="line">        ]);</span><br><span class="line"></span><br><span class="line">        <span class="comment">// ==================================================</span></span><br><span class="line">        <span class="comment">// Format Response</span></span><br><span class="line">        <span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line">        <span class="keyword">const</span> responseData = {</span><br><span class="line">            <span class="comment">// Today</span></span><br><span class="line">            <span class="attr">today_uv</span>: <span class="title function_">getMetric</span>(todayData, <span class="string">'visitors'</span>),</span><br><span class="line">            <span class="attr">today_pv</span>: <span class="title function_">getMetric</span>(todayData, <span class="string">'pageviews'</span>),</span><br><span class="line"></span><br><span class="line">            <span class="comment">// Yesterday</span></span><br><span class="line">            <span class="attr">yesterday_uv</span>: <span class="title function_">getMetric</span>(yesterdayData, <span class="string">'visitors'</span>),</span><br><span class="line">            <span class="attr">yesterday_pv</span>: <span class="title function_">getMetric</span>(yesterdayData, <span class="string">'pageviews'</span>),</span><br><span class="line"></span><br><span class="line">            <span class="comment">// Last 30 Days</span></span><br><span class="line">            <span class="attr">last_month_uv</span>: <span class="title function_">getMetric</span>(lastMonthData, <span class="string">'visitors'</span>),</span><br><span class="line">            <span class="attr">last_month_pv</span>: <span class="title function_">getMetric</span>(lastMonthData, <span class="string">'pageviews'</span>),</span><br><span class="line"></span><br><span class="line">            <span class="comment">// Last 365 Days</span></span><br><span class="line">            <span class="attr">last_year_uv</span>: <span class="title function_">getMetric</span>(lastYearData, <span class="string">'visitors'</span>),</span><br><span class="line">            <span class="attr">last_year_pv</span>: <span class="title function_">getMetric</span>(lastYearData, <span class="string">'pageviews'</span>),</span><br><span class="line"></span><br><span class="line">            <span class="comment">// Total</span></span><br><span class="line">            <span class="attr">total_uv</span>: <span class="title function_">getMetric</span>(totalData, <span class="string">'visitors'</span>),</span><br><span class="line">            <span class="attr">total_pv</span>: <span class="title function_">getMetric</span>(totalData, <span class="string">'pageviews'</span>),</span><br><span class="line">        };</span><br><span class="line"></span><br><span class="line">        <span class="comment">// ==================================================</span></span><br><span class="line">        <span class="comment">// Save Cache</span></span><br><span class="line">        <span class="comment">// ==================================================</span></span><br><span class="line"></span><br><span class="line">        <span class="keyword">const</span> cacheData = {</span><br><span class="line">            <span class="attr">timestamp</span>: <span class="title class_">Date</span>.<span class="title function_">now</span>(),</span><br><span class="line">            <span class="attr">data</span>: responseData,</span><br><span class="line">        };</span><br><span class="line"></span><br><span class="line">        <span class="keyword">const</span> cacheResponse = <span class="keyword">new</span> <span class="title class_">Response</span>(</span><br><span class="line">            <span class="title class_">JSON</span>.<span class="title function_">stringify</span>(cacheData),</span><br><span class="line">            {</span><br><span class="line">                <span class="attr">headers</span>: {</span><br><span class="line">                    <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>,</span><br><span class="line">                },</span><br><span class="line">            }</span><br><span class="line">        );</span><br><span class="line"></span><br><span class="line">        event.<span class="title function_">waitUntil</span>(</span><br><span class="line">            cache.<span class="title function_">put</span>(cacheKey, cacheResponse)</span><br><span class="line">        );</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> <span class="title function_">jsonResponse</span>(responseData);</span><br><span class="line"></span><br><span class="line">    } <span class="keyword">catch</span> (error) {</span><br><span class="line">        <span class="variable language_">console</span>.<span class="title function_">error</span>(<span class="string">'Umami Worker Error:'</span>, error);</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> <span class="title function_">jsonResponse</span>({</span><br><span class="line">            <span class="attr">error</span>: <span class="string">'Failed to fetch Umami statistics'</span>,</span><br><span class="line">            <span class="attr">message</span>: error.<span class="property">message</span>,</span><br><span class="line">        }, <span class="number">502</span>);</span><br><span class="line">    }</span><br><span class="line">}</span><br></pre></td></tr></tbody></table></figure>
+
+<p>这里先不要保存，我们上面还有三个变量没填：</p>
+<figure class="highlight javascript"><table><tbody><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> <span class="variable constant_">API_BASE_URL</span> = <span class="string">''</span>;</span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">TOKEN</span> = <span class="string">''</span>;       <span class="comment">// Umami API Key</span></span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">WEBSITE_ID</span> = <span class="string">''</span>;  <span class="comment">// Website ID</span></span><br></pre></td></tr></tbody></table></figure>
+
+<ol>
+<li><p>第一个变量（API_BASE_URL）</p>
+<p> 直接填你自己绑定的域名就行。带<code>https://</code></p>
+</li>
+<li><p>第二个变量（API_KEY）</p>
+<p> 进入 website 账号，进入 settings，找到并点击“Create API Key”</p>
+<p> <img src="https://pic-2.yoxo.top/20261218194400688.webp"></p>
+<p> 随便命名一下，并且复制API Key。粘贴到 Worker 代码中变量的双引号中。</p>
+</li>
+<li><p>第三个变量（WEBSITE_ID）</p>
+<p> 点击上面进入到你的team</p>
+<p> <img src="https://pic-2.yoxo.top/20261218194713877.webp"></p>
+<p> 选择你想为之创建统计API的网站，点击旁边的“<i class="fa-regular fa-pen-to-square"></i>”</p>
+<p> <img src="https://pic-2.yoxo.top/20261218194808044.webp"></p>
+<p> 复制Website ID（我打码的这个）并且粘贴到 Worker 代码变量的双引号中</p>
+<p> <img src="https://pic-2.yoxo.top/20261218195009248.webp"></p>
+</li>
+</ol>
+<p><img src="https://pic-2.yoxo.top/20261218200735575.webp"></p>
+<h2 id="绑定域名"><a href="#绑定域名" class="headerlink" title="绑定域名"></a>绑定域名</h2><p>三个变量填完之后，点击部署。等待部署完成之后访问域名，应该就可以看到你的网站的统计数据了。</p>
+<p>然后就是绑定域名了。因为 CloudFlare 的默认域名在国内访问也不稳定，所以也要给这个 API 绑定自己的域名。</p>
+<p>如果你的域名托管在非 CloudFlare 的 DNS解析商是不能绑定 CloudFlare Workers 的，那就只能注册一个专门托管到 CloudFlare 的免费域名了。</p>
+<p>进入你刚刚部署的 Worker，点击上方的“域”，进入下面的页面：</p>
+<p><img src="https://pic-2.yoxo.top/20261129195558091.webp"></p>
+<p>点击“添加域名”，搜索你托管到 CloudFlare 的域名，并且按需添加二级域名（如我的<code>umapi.yoxo.top</code>）</p>
+<p><img src="https://pic-2.yoxo.top/20261129200102467.webp"></p>
+<p>稍等片刻，API就能使用啦！</p>
+<h2 id="API-使用方法"><a href="#API-使用方法" class="headerlink" title="API 使用方法"></a>API 使用方法</h2><p>如果是在Solitude主题里：<code>source/data/about.yml</code>文件：</p>
+<figure class="highlight yml"><table><tbody><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">tj:</span> <span class="comment"># 统计</span></span><br><span class="line">  <span class="attr">provider:</span> <span class="string">custom</span></span><br><span class="line">  <span class="attr">url:</span> <span class="comment">#填在这</span></span><br></pre></td></tr></tbody></table></figure>
+
+<p>如果自己写：</p>
+<p>API 返回数据示例：</p>
+<figure class="highlight json"><table><tbody><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">{</span><span class="attr">"today_uv"</span><span class="punctuation">:</span><span class="number">25</span><span class="punctuation">,</span><span class="attr">"today_pv"</span><span class="punctuation">:</span><span class="number">25</span><span class="punctuation">,</span><span class="attr">"yesterday_uv"</span><span class="punctuation">:</span><span class="number">0</span><span class="punctuation">,</span><span class="attr">"yesterday_pv"</span><span class="punctuation">:</span><span class="number">0</span><span class="punctuation">,</span><span class="attr">"last_month_uv"</span><span class="punctuation">:</span><span class="number">424</span><span class="punctuation">,</span><span class="attr">"last_month_pv"</span><span class="punctuation">:</span><span class="number">429</span><span class="punctuation">,</span><span class="attr">"last_year_uv"</span><span class="punctuation">:</span><span class="number">9906</span><span class="punctuation">,</span><span class="attr">"last_year_pv"</span><span class="punctuation">:</span><span class="number">13214</span><span class="punctuation">,</span><span class="attr">"total_uv"</span><span class="punctuation">:</span><span class="number">10996</span><span class="punctuation">,</span><span class="attr">"total_pv"</span><span class="punctuation">:</span><span class="number">18371</span><span class="punctuation">}</span></span><br></pre></td></tr></tbody></table></figure>
+
+<p>其中：</p>
+<p>UV：Unique Visitors（独立访客）<br>PV：Page Views（页面浏览量）</p>
+<h1 id="9-大功告成！"><a href="#9-大功告成！" class="headerlink" title="9. 大功告成！"></a>9. 大功告成！</h1><p>接下来就享受你的网站访问人数慢慢变多的乐趣吧！</p>
+</article><div class="post-copyright"><div class="post-copyright__author_group"><div class="post-copyright__author_img"><img class="post-copyright__author_img_front" src="/custom/img/avatar.webp"></div><div class="post-copyright__author_name">Meteorite</div><div class="post-copyright__author_desc"></div></div><div class="post-tools" id="post-tools"><div class="post-tools-left"><div id="quit-box" onclick="RemoveRewardMask()"></div><div class="post-reward"><div class="reward-button" title="赞赏作者" onclick="AddRewardMask()"><i class="solitude fas fa-heart"></i>赞赏作者</div><div class="reward-main"><ul class="reward-all"><span class="reward-title">欢迎投喂喵</span><ul class="reward-group"><li class="reward-item"><a target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=https://afdian.com/a/yangle_q"><img class="post-qr-code-img nolazyload" src="https://pic-2.yoxo.top/sponsor.webp" alt="爱发电" style="border-color: blue"></a><div class="post-qr-code-desc">爱发电</div></li></ul><a class="reward-main-btn" href="/about/"><div class="reward-text">赞赏名单</div><div class="reward-dec">支持过我的人都会在这里公开感谢喵~ 因为我的爱发电主要是为了我的主页项目开通的，如果你要支持我的博客的话，任选一档就能进感谢名单哦，只要留言名字和头像链接就行。点击二维码图片可以直接跳转到爱发电</div></a></ul></div></div><script>function RemoveRewardMask() {
+    let rewardMainElements = document.querySelectorAll(".reward-main");
+    let quitBoxElement = document.querySelector("#quit-box");
+
+    rewardMainElements.forEach(element => {
+        element.style.display = "none";
+    });
+
+    if (quitBoxElement) {
+        quitBoxElement.style.display = "none";
+    }
+}
+
+function AddRewardMask() {
+    let rewardMainElements = document.querySelectorAll(".reward-main");
+    let quitBoxElement = document.querySelector("#quit-box");
+
+    rewardMainElements.forEach(element => {
+        element.style.display = "flex";
+    });
+
+    if (quitBoxElement) {
+        quitBoxElement.style.display = "flex";
+    }
+}</script></div></div><div class="social-share"><a class="social-share-ico icon-qq" target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=https://connect.qq.com/widget/shareqq/index.html?url=http%3A%2F%2Fblog.lemonstar.me%2Fpost%2Fumami-statistics%2F&amp;title=%E8%87%AA%E5%BB%BA%20Umami%20%E7%BD%91%E7%AB%99%E7%BB%9F%E8%AE%A1%E6%95%B0%E6%8D%AE&amp;desc=undefined&amp;summary=undefined&amp;site=%E8%87%AA%E5%BB%BA%20Umami%20%E7%BD%91%E7%AB%99%E7%BB%9F%E8%AE%A1%E6%95%B0%E6%8D%AE&amp;pics=https%3A%2F%2Fpic-2.yoxo.top%2FCanvas-Ruom-36.webp" title="分享到QQ"><i class="solitude fab fa-qq"></i></a><a class="social-share-ico icon-weibo" target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=http://service.weibo.com/share/share.php?url=http%3A%2F%2Fblog.lemonstar.me%2Fpost%2Fumami-statistics%2F&amp;title=%E8%87%AA%E5%BB%BA%20Umami%20%E7%BD%91%E7%AB%99%E7%BB%9F%E8%AE%A1%E6%95%B0%E6%8D%AE&amp;pic=https%3A%2F%2Fpic-2.yoxo.top%2FCanvas-Ruom-36.webp" title="分享到微博"><i class="solitude fab fa-weibo"></i></a><a class="social-share-ico icon-twitter" target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=https://twitter.com/intent/tweet?url=http%3A%2F%2Fblog.lemonstar.me%2Fpost%2Fumami-statistics%2F&amp;text=%E8%87%AA%E5%BB%BA%20Umami%20%E7%BD%91%E7%AB%99%E7%BB%9F%E8%AE%A1%E6%95%B0%E6%8D%AE" title="分享到Twitter"><i class="solitude fab fa-twitter"></i></a><a class="social-share-ico icon-facebook" target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=https://www.facebook.com/sharer/sharer.php?u=http%3A%2F%2Fblog.lemonstar.me%2Fpost%2Fumami-statistics%2F" title="分享到Facebook"><i class="solitude fab fa-facebook"></i></a><a class="social-share-ico icon-telegram" target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=https://t.me/share/url?url=http%3A%2F%2Fblog.lemonstar.me%2Fpost%2Fumami-statistics%2F&amp;text=%E8%87%AA%E5%BB%BA%20Umami%20%E7%BD%91%E7%AB%99%E7%BB%9F%E8%AE%A1%E6%95%B0%E6%8D%AE" title="分享到Telegram"><i class="solitude fab fa-telegram"></i></a><a class="social-share-ico icon-whatsapp" target="_blank" rel="external nofollow noopener noreferrer" href="/go.html?u=https://api.whatsapp.com/send?text=%E8%87%AA%E5%BB%BA%20Umami%20%E7%BD%91%E7%AB%99%E7%BB%9F%E8%AE%A1%E6%95%B0%E6%8D%AE http%3A%2F%2Fblog.lemonstar.me%2Fpost%2Fumami-statistics%2F" title="分享到WhatsApp"><i class="solitude fab fa-whatsapp"></i></a><div class="social-share-ico icon-link" onclick="utils.copy(&quot;http://blog.lemonstar.me/post/umami-statistics/&quot;)" title="复制文章链接"><i class="solitude fas fa-link"></i></div><div class="social-share-ico icon-qrcode" title="使用手机扫码阅读这篇文章"><i class="solitude fas fa-qrcode"></i><div class="share-main"><div class="share-main-all"><div id="qrcode"></div><div class="reward-dec">使用手机扫码阅读这篇文章</div></div></div><script pjax="">typeof QRCode === 'function' && new QRCode(document.getElementById("qrcode"), {
+    text: 'http://blog.lemonstar.me/post/umami-statistics/',
+    correctLevel : QRCode.CorrectLevel.L
+});
+window.addEventListener('DOMContentLoaded', () => {
+    new QRCode(document.getElementById("qrcode"), {
+        text: 'http://blog.lemonstar.me/post/umami-statistics/',
+        correctLevel : QRCode.CorrectLevel.L
+    });
+});
+</script></div></div><div class="post-copyright__notice"><span class="post-copyright-info">本文是原创文章，采用<a href="/agreements/copyright/">CC BY-NC-SA 4.0</a>协议，完整转载请注明来自<a href="/">柠檬星 | 天空就是一杯橘子味的柠檬汽水</a></span></div></div><div class="post-tools-right"><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E9%83%A8%E7%BD%B2/"><span class="tags-punctuation"><i class="solitude fas fa-hashtag"></i>部署<span class="tagsPageCount">6</span></span></a><a class="post-meta__tags" href="/tags/Umami/"><span class="tags-punctuation"><i class="solitude fas fa-hashtag"></i>Umami<span class="tagsPageCount">1</span></span></a><a class="post-meta__tags" href="/tags/%E7%BD%91%E7%AB%99%E7%BB%9F%E8%AE%A1/"><span class="tags-punctuation"><i class="solitude fas fa-hashtag"></i>网站统计<span class="tagsPageCount">1</span></span></a></div></div></div><nav class="needEndHide pagination-post" id="pagination"><div class="next-post pull-full"><a href="/post/Meteor-Homepage/"><div class="pagination-info"><div class="label">下一篇</div><div class="next_info">Meteor Homepage 简介</div></div></a></div></nav>
+        <div class="relatedPosts">
+            <div class="headline">
+                <i class="solitude fas fa-star"></i>
+                <span>喜欢这篇的人也看了</span>
+                <div class="relatedPosts-link">
+                    <a onclick="event.preventDefault(); toRandomPost();" href="javascript:void(0);" rel="external nofollow" data-pjax-state="">随便逛逛</a>
+                </div>
+            </div>
+            <div class="relatedPosts-list">
+            <div>
+                <a href="/post/Meteor-Homepage/" title="Meteor Homepage 简介">
+                    <img class="cover" src="https://pic-2.yoxo.top/Canvas-Ruom-35.webp" alt="cover">
+                    <div class="content is-center">
+                        <div class="title">Meteor Homepage 简介</div>
+                    </div>
+                </a>
+            </div>
+            <div>
+                <a href="/post/hexo-handbook/" title="Hexo 无服务器博客速成指南">
+                    <img class="cover" src="https://pic-2.yoxo.top/Canvas-Ruom-34-2.webp" alt="cover">
+                    <div class="content is-center">
+                        <div class="title">Hexo 无服务器博客速成指南</div>
+                    </div>
+                </a>
+            </div>
+            </div>
+        </div><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="solitude fas fa-comment"></i><span> 评论</span><span class="count"> (<span class="twikoo-count"><i class="solitude fas fa-spinner fa-spin"></i></span>)</span></div><a class="plxycss" href="/agreements/comment/"><i class="solitude fas fa-file-lines"></i><span>&nbsp;社区评论公约</span></a></div><div class="comment-wrap"><div id="twikoo-wrap"></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info"><div class="card-content"><div class="card-info-avatar is-center"><div class="top-group"><div class="sayhi" id="sayhi" onclick="sco.changeWittyWord()"></div></div></div><div class="avatar"><img alt="头像" src="/custom/img/avatar.webp"></div><div class="description">欢迎来到我的世界！ / Welcome to my world!</div><div class="bottom-group"><span class="left"><div class="name">Meteorite</div><div class="desc">『不管你在世界的哪个地方，我一定会，再次去见你的』</div></span><div class="social-icons is-center"><a class="social-icon" target="_blank" rel="noopener" href="https://github.com/yangle-q" title="Github"><i class="solitude  fab fa-github"></i></a><a class="social-icon" target="_blank" rel="noopener" href="https://space.bilibili.com/3546587441662405" title="Bilibili"><i class="solitude  fab fa-bilibili"></i></a><a class="social-icon" target="_blank" rel="noopener" href="https://www.zhihu.com/people/84-92-73-30" title="Zhihu"><i class="solitude  fab fa-zhihu"></i></a><a class="social-icon" href="mailto:yangle.q@outlook.com" title="Mail"><i class="solitude  far fa-envelope"></i></a></div></div></div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="solitude fas fa-bars"></i><span>文章目录</span></div><div class="toc-content" id="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%89%8D%E8%A8%80"><span class="toc-text">前言</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%95%99%E7%A8%8B"><span class="toc-text">教程</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E6%B3%A8%E5%86%8C%E8%B4%A6%E5%8F%B7"><span class="toc-text">1. 注册账号</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-Fork-%E4%BB%93%E5%BA%93"><span class="toc-text">2. Fork 仓库</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E5%88%9B%E5%BB%BANeon%E6%95%B0%E6%8D%AE%E5%BA%93"><span class="toc-text">3. 创建Neon数据库</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-Vercel-%E9%83%A8%E7%BD%B2"><span class="toc-text">4. Vercel 部署</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E7%BB%91%E5%AE%9A%E8%87%AA%E5%AE%9A%E4%B9%89%E5%9F%9F%E5%90%8D"><span class="toc-text">5. 绑定自定义域名</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E6%B7%BB%E5%8A%A0%E7%94%A8%E6%88%B7%E5%92%8C%E7%BD%91%E7%AB%99"><span class="toc-text">6. 添加用户和网站</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#7-%E4%B8%BA%E4%BD%A0%E7%9A%84%E7%BD%91%E7%AB%99%E6%B7%BB%E5%8A%A0-Umami-%E8%BF%BD%E8%B8%AA%E4%BB%A3%E7%A0%81"><span class="toc-text">7. 为你的网站添加 Umami 追踪代码</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#8-%E5%88%9B%E5%BB%BA%E8%AE%BF%E9%97%AE%E6%95%B0%E6%8D%AEAPI"><span class="toc-text">8. 创建访问数据API</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%9B%E5%BB%BA-Cloudflare-Worker"><span class="toc-text">创建 Cloudflare Worker</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BC%96%E8%BE%91%E4%BB%A3%E7%A0%81"><span class="toc-text">编辑代码</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%91%E5%AE%9A%E5%9F%9F%E5%90%8D"><span class="toc-text">绑定域名</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#API-%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95"><span class="toc-text">API 使用方法</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#9-%E5%A4%A7%E5%8A%9F%E5%91%8A%E6%88%90%EF%BC%81"><span class="toc-text">9. 大功告成！</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="solitude fas fa-map"></i><span>最近发布</span></div><div class="aside-list"><a class="aside-list-item" href="/post/umami-statistics/" title="自建 Umami 网站统计数据"><div class="thumbnail"><img alt="自建 Umami 网站统计数据" src="https://pic-2.yoxo.top/Canvas-Ruom-36.webp"></div><div class="content"><span class="title" href="/post/umami-statistics/" title="自建 Umami 网站统计数据">自建 Umami 网站统计数据</span><span class="categories" href="/post/umami-statistics/">教程</span></div></a><a class="aside-list-item" href="/post/Meteor-Homepage/" title="Meteor Homepage 简介"><div class="thumbnail"><img alt="Meteor Homepage 简介" src="https://pic-2.yoxo.top/Canvas-Ruom-35.webp"></div><div class="content"><span class="title" href="/post/Meteor-Homepage/" title="Meteor Homepage 简介">Meteor Homepage 简介</span><span class="categories" href="/post/Meteor-Homepage/">教程</span></div></a><a class="aside-list-item" href="/post/hexo-handbook/" title="Hexo 无服务器博客速成指南"><div class="thumbnail"><img alt="Hexo 无服务器博客速成指南" src="https://pic-2.yoxo.top/Canvas-Ruom-34-2.webp"></div><div class="content"><span class="title" href="/post/hexo-handbook/" title="Hexo 无服务器博客速成指南">Hexo 无服务器博客速成指南</span><span class="categories" href="/post/hexo-handbook/">教程</span></div></a><a class="aside-list-item" href="/post/AI-image-deployment/" title="本地部署文生图AI大模型"><div class="thumbnail"><img alt="本地部署文生图AI大模型" src="https://pic-2.yoxo.top/Canvas-Ruom-33-2.webp"></div><div class="content"><span class="title" href="/post/AI-image-deployment/" title="本地部署文生图AI大模型">本地部署文生图AI大模型</span><span class="categories" href="/post/AI-image-deployment/">教程</span></div></a><a class="aside-list-item" href="/post/solitude-tabs/" title="Solitude主题内置&amp;外挂标签使用说明"><div class="thumbnail"><img alt="Solitude主题内置&amp;外挂标签使用说明" src="https://pic-2.yoxo.top/Canvas-Ruom-32.webp"></div><div class="content"><span class="title" href="/post/solitude-tabs/" title="Solitude主题内置&amp;外挂标签使用说明">Solitude主题内置&amp;外挂标签使用说明</span><span class="categories" href="/post/solitude-tabs/">教程</span></div></a></div></div></div></div></main><footer id="footer"><div id="st-footer-bar"><div class="footer-logo"><span>柠檬星</span></div><div class="footer-bar-description"></div><a class="footer-bar-link" href="/about/"></a></div><div id="footer_deal"><a class="deal_link" target="_blank" rel="noopener" href="https://github.com/yangle-q" title="Github"><i class="solitude  fab fa-github"></i></a><a class="deal_link" target="_blank" rel="noopener" href="https://www.youtube.com/@Yangle.q" title="Youtube"><i class="solitude  fab fa-youtube"></i></a><a class="deal_link" target="_blank" rel="noopener" href="https://space.bilibili.com/3546587441662405" title="Bilibili"><i class="solitude  fab fa-bilibili"></i></a><div class="nolazyload footer_mini_logo" id="footer_mini_logo" title="返回顶部" onclick="sco.toTop()"><img src="/custom/img/site-icon-lemon.webp" alt="返回顶部"></div><a class="deal_link" target="_blank" rel="noopener" href="https://www.zhihu.com/people/84-92-73-30" title="Zhihu"><i class="solitude  fab fa-zhihu"></i></a><a class="deal_link" target="_blank" rel="noopener" href="https://x.com/yngl592015" title="X"><i class="solitude  fab fa-x-twitter"></i></a><a class="deal_link" href="mailto:meteorite@star-lake.world" title="Mail"><i class="solitude  far fa-envelope"></i></a></div><div id="st-footer"><div class="footer-group"><h3 class="footer-title">导航</h3><div class="footer-links"><a class="footer-item" href="/archives/" title="Archives">Archives</a><a class="footer-item" href="/categories/" title="Categories">Categories</a><a class="footer-item" href="/tags/" title="Tags">Tags</a><a class="footer-item" href="/notpublic/" title="Not Public">Not Public</a></div></div><div class="footer-group"><h3 class="footer-title">协议</h3><div class="footer-links"><a class="footer-item" href="/agreements/comment/" title="评论公约">评论公约</a><a class="footer-item" href="/agreements/copyright/" title="版权声明">版权声明</a><a class="footer-item" href="/agreements/privacy/" title="隐私政策">隐私政策</a><a class="footer-item" href="/agreements/disclaimer/" title="免责声明">免责声明</a></div></div><div class="footer-group"><div class="footer-title-group"><h3 class="footer-title">友链</h3><button class="random-friends-btn" onclick="randomLinksList()" title="友链"><i class="solitude fas fa-arrows-rotate"></i></button></div><div class="footer-links" id="friend-links-in-footer"></div></div></div><div id="footer-bar"><div class="footer-bar-links"><div class="footer-bar-left"><div class="copyright">© 2025 - 2026 By&nbsp;<a class="footer-bar-link" href="/"><img class="author-avatar" src="/custom/img/site-icon-lemon.webp">Meteorite</a></div><div class="beian-group"><a class="footer-bar-link" target="_blank" rel="noopener" href="https://icp.hentioe.dev/sites/20258907" title="喵ICP备20258907号"><img class="beian-icon" src="https://icp.hentioe.dev/favicon-96x96.png" alt="喵ICP备20258907号"><span class="beian-name">喵ICP备20258907号</span></a><a class="footer-bar-link" target="_blank" rel="noopener" href="https://icp.gov.moe/?keyword=20250847" title="萌ICP备20250847号"><img class="beian-icon" src="https://icp.gov.moe/images/ico64.png" alt="萌ICP备20250847号"><span class="beian-name">萌ICP备20250847号</span></a><a class="footer-bar-link" target="_blank" rel="noopener" href="https://hexo.io/">框架：Hexo</a><a class="footer-bar-link" target="_blank" rel="noopener" href="https://github.com/everfu/hexo-theme-solitude">主题：Solitude</a></div></div><div class="footer-bar-right"><a class="footer-bar-link" href="/info/" alt="<span id=&quot;runtime&quot;></span>"><span id="runtime"></span></a><a class="footer-bar-link" href="/copyright/" alt="版权声明"><i class="solitude fas fa-copyright"></i><i class="solitude fab fa-creative-commons-by"></i><i class="solitude fab fa-creative-commons-nc"></i><i class="solitude fab fa-creative-commons-sa"></i></a></div></div></div><div class="comment-barrage needEndHide"></div></footer></div><!-- right_menu--><div id="rightMenu"><div class="rightMenu-group rightMenu-small"><div class="rightMenu-item" id="menu-backward"><i class="solitude fas fa-arrow-left"></i></div><div class="rightMenu-item" id="menu-forward"><i class="solitude fas fa-arrow-right"></i></div><div class="rightMenu-item" id="menu-refresh"><i class="solitude fas fa-arrows-rotate"></i></div><div class="rightMenu-item" id="menu-top"><i class="solitude fas fa-arrow-up"></i></div></div><div class="rightMenu-group rightMenu-line rightMenuPlugin"><div class="rightMenu-item" id="menu-copytext"><i class="solitude fas fa-clone"></i><span>复制选中文本</span></div><div class="rightMenu-item" id="menu-pastetext"><i class="solitude fas fa-clipboard"></i><span>粘贴文本</span></div><div class="rightMenu-item" id="menu-commenttext"><i class="solitude fas fa-comment-medical"></i><span>引用到评论</span></div><div class="rightMenu-item" id="menu-newwindow"><i class="solitude far fa-window-maximize"></i><span>新窗口打开</span></div><div class="rightMenu-item" id="menu-copylink"><i class="solitude fas fa-link"></i><span>复制链接地址</span></div><div class="rightMenu-item" id="menu-copyimg"><i class="solitude fas fa-clone"></i><span>复制此图片</span></div><div class="rightMenu-item" id="menu-downloadimg"><i class="solitude fas fa-cloud-arrow-down"></i><span>下载此图片</span></div><div class="rightMenu-item" id="menu-search"><i class="solitude fas fa-magnifying-glass"></i><span>站内搜索</span></div><div class="rightMenu-item" id="menu-music-toggle"><i class="solitude fas fa-play"></i><span>播放音乐</span></div><div class="rightMenu-item" id="menu-music-back"><i class="solitude fas fa-backward"></i><span>切换到上一首</span></div><div class="rightMenu-item" id="menu-music-forward"><i class="solitude fas fa-forward"></i><span>切换到下一首</span></div><div class="rightMenu-item" id="menu-music-copyMusicName"><i class="solitude fas fa-clone"></i><span>复制歌名</span></div></div><div class="rightMenu-group rightMenu-line rightMenuOther"><div class="rightMenu-item" id="menu-randomPost" onclick="toRandomPost()||rm.hideRightMenu()"><i class="solitude fas fa-tower-broadcast"></i><span>随机文章</span></div><div class="rightMenu-item" onclick="pjax.loadUrl('/categories/')||rm.hideRightMenu()"><i class="solitude fas fa-clone"></i><span>全部分类</span></div><div class="rightMenu-item" onclick="pjax.loadUrl('/tags/')||rm.hideRightMenu()"><i class="solitude fas fa-tags"></i><span>全部标签</span></div></div><div class="rightMenu-group rightMenu-line rightMenuOther"><div class="rightMenu-item" id="menu-commentBarrage" onclick="sco.switchCommentBarrage()"><i class="solitude fas fa-comment"></i><span class="menu-commentBarrage-text">关闭热评</span></div><div class="rightMenu-item" id="menu-darkmode" onclick="sco.switchDarkMode()"><i class="solitude fas fa-circle-half-stroke"></i><span class="menu-darkmode-text">深色模式</span></div><div class="rightMenu-item" id="menu-translate"><i class="solitude fas fa-language"></i><span>轉為繁體</span></div></div></div><div id="rightmenu-mask"></div><!-- inject body--><div><script src="/js/utils.js?v=3.0.19"></script><script src="/js/main.js?v=3.0.19"></script><script src="/js/third_party/waterfall.min.js?v=3.0.19"></script><script src="https://fastly.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script src="https://fastly.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="https://fastly.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script><script src="https://fastly.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script><script src="https://fastly.jsdelivr.net/npm/typeit@8.8.7/dist/index.umd.min.js"></script><script src="/js/tw_cn.js?v=3.0.19"></script><script src="https://fastly.jsdelivr.net/npm/katex@0.16.9/dist/contrib/copy-tex.min.js"><script>(() => {
+  document.querySelectorAll('.article-container span.katex-display').forEach(item => {
+    utils.wrap(item, 'div', {class: 'katex-wrap'})
+  })
+})();
+</script><script src="https://fastly.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.js"></script><script src="https://fastly.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.umd.min.js"></script><script src="https://fastly.jsdelivr.net/npm/swiper@11.0.5/swiper-bundle.min.js"></script><script src="/js/post_ai.js?v=3.0.19"></script><script>var meting_api = 'https://meting.qjqq.cn/?server=:server&type=:type&id=:id&auth=:auth&r=:r';</script><script src="https://fastly.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.js"></script><script src="https://fastly.jsdelivr.net/npm/meting@2.0.1/dist/Meting.min.js"></script><script src="https://fastly.jsdelivr.net/npm/colorthief@2.6.0/dist/color-thief.min.js"></script><script src="/js/covercolor/local.js?v=3.0.19"></script><script>window.paceOptions = {
+  restartOnPushState: false
+}
+
+utils.addGlobalFn('pjaxSend', () => {
+  Pace.restart()
+}, 'pace_restart')
+</script><script src="https://fastly.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><script src="https://fastly.jsdelivr.net/npm/instantsearch.js@4.75.7/dist/instantsearch.production.min.js"></script><script src="https://fastly.jsdelivr.net/npm/algoliasearch@5.19.0/dist/algoliasearch.umd.min.js"></script><script src="/js/right_menu.js?v=3.0.19"></script><script src="https://open.lightxi.com/unpkg/chinese-lunar@0.1.4/lib/chinese-lunar.js"></script><script defer="" pjax="" src="/custom/js/custom.js?v1"></script><script defer="" pjax="" src="/custom/js/jz.min.js"></script><div class="js-pjax"><script>(() => {
+    const getCount = () => {
+        const ele = document.querySelectorAll('.twikoo-count')
+        if (!ele) return
+        twikoo.getCommentsCount({
+            envId: 'https://twikoo.yoxo.top/.netlify/functions/twikoo',
+            region: '',
+            urls: [window.location.pathname],
+            includeReply: false
+        }).then(res => {
+            ele.forEach(item => item.textContent = res[0].count)
+        }).catch(err => {
+            console.error(err)
+        })
+    }
+    const init = () => {
+        twikoo.init(Object.assign({
+            el: '#twikoo-wrap',
+            envId: 'https://twikoo.yoxo.top/.netlify/functions/twikoo',
+            region: '',
+            path: window.location.pathname,
+            onCommentLoaded: () => {
+                GLOBAL_CONFIG.lightbox && utils.lightbox(document.querySelectorAll('#twikoo .tk-content img:not(.tk-owo-emotion)'))
+            }
+        }, null))
+
+         && getCount()
+        sco.owoBig({
+            body: '.OwO-body',
+            item: '.OwO-items li'
+        })
+
+        true && barrageTwikoo()
+    }
+
+    const loadTwikoo = () => {
+        if (typeof twikoo === 'object') setTimeout(init,0)
+        else utils.getScript('https://fastly.jsdelivr.net/npm/twikoo@1.6.41/dist/twikoo.all.min.js').then(init)
+    }
+
+    if ('Twikoo' === 'Twikoo' || true) {
+        if (true) utils.loadComment(document.getElementById('twikoo-wrap'), loadTwikoo)
+        else loadTwikoo()
+    } else {
+        window.loadTwoComment = loadTwikoo
+    }
+})()
+</script><script>async function barrageTwikoo() {
+    await fetch("https://twikoo.yoxo.top/.netlify/functions/twikoo", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            event: "COMMENT_GET",
+            accessToken: "",
+            url: window.location.pathname
+        })
+    }).then(async res => {
+        if (!res.ok) throw new Error("HTTP error! status: " + res.status)
+        const data = await res.json();
+        const init = () => {
+            initializeCommentBarrage((data.data).map(item => Object.assign({
+                content: item.comment,
+                nick: item.nick,
+                mailMd5: item.mailMd5,
+                id: item.id
+            })))
+        }
+        if (typeof initializeCommentBarrage === "undefined") await utils.getScript('/js/third_party/barrage.min.js?v=3.0.19').then(init)
+        else init()
+    }).catch(error => console.error("An error occurred while fetching comments: ", error))
+}</script><script>mermaid.run();
+</script></div></div><script>const links = [{"name":"柠檬星","link":"https://blog.lemonstar.me"},{"name":"Yangleの博客","link":"https://yangle-q.github.io"},{"name":"叶泯希","link":"https://blog.418121.xyz/"},{"name":"❖星港◎Star☆","link":"https://blog.starsharbor.com"},{"name":"冰火之砺","link":"https://blog.marice.top/"},{"name":"张洪Heo","link":"https://blog.zhheo.com/"},{"name":"静莹莹的小空间","link":"https://jingyingying.lemonstar.me"},{"name":"青桔气球","link":"https://blog.qjqq.cn/"},{"name":"璜珀的小屋","link":"https://blog.hpcesia.com/"},{"name":"白云苍狗","link":"https://www.imalun.com"},{"name":"安知鱼","link":"https://blog.anheyu.com/"},{"name":"iMaeGoo’s Blog","link":"https://www.imaegoo.com"},{"name":"技研录","link":"https://linmohan.fun"},{"name":"yiiko","link":"https://blog.yik.at/"},{"name":"间窗的博客","link":"https://www.vindo.cn/"},{"name":"猫普的精神世界","link":"https://maplezz.com/"},{"name":"Mugzx’s Blog","link":"https://blog.mugzx.top/"},{"name":"孤芳不自赏","link":"https://www.gfbzsblog.site/"},{"name":"梦爱吃鱼","link":"https://blog.bsgun.cn/"},{"name":"MysticStars","link":"https://www.mysticstars.cn"},{"name":"Zephyr","link":"https://lorcas.top/"},{"name":"yusuble特效","link":"https://blog.suble.cn"},{"name":"qwwp","link":"https://qwwp.top/"},{"name":"哔哔一二","link":"https://www.bber.cn"},{"name":"Leonus","link":"https://blog.leonus.cn/"},{"name":"一曝十寒","link":"http://yuhhhy.cn/"},{"name":"Another","link":"https://axm.moe"},{"name":"栖童の小站","link":"https://blog.linux-qitong.top"},{"name":"Yaten-Z","link":"https://blog.yaten.xyz/"},{"name":"NihaoShop","link":"https://nihao.show/"},{"name":"阿猹的小窝","link":"https://acha.xx.kg"},{"name":"btwoa","link":"https://blog.btwoa.com"},{"name":"甜酱的个人博客","link":"https://blog.dewsweet.cc/"},{"name":"TATEN","link":"https://taten.org/"},{"name":"萌国ICP备案","link":"https://icp.gov.moe/"},{"name":"喵星ICP备案","link":"https://icp.hentioe.dev/"},{"name":"开往","link":"https://www.travellings.cn/"},{"name":"中文博客导航","link":"https://blog.liushen.fun/"},{"name":"博客集","link":"https://bloginc.cn/"}]
+const randomText = '点击前往按钮进入随机一个友链，不保证跳转网站的安全性和可用性。本次随机到的是本站友链：⌈ ${name} ⌋'
+function travelling() {
+    const link = links[utils.randomNum(links.length)];
+    Snackbar.show({
+        text: randomText.replace(/\$\{name}/,link.name),
+        duration: 8000,
+        pos: 'top-center',
+        actionText: '前往',
+        onActionClick: function(element) {
+            element.style.opacity = 0;
+            window.open(link.link, '_blank');
+        }
+    });
+}
+</script><script>function randomLinksList() {
+    const linkcard = document.getElementById('friend-links-in-footer');
+    if (linkcard == null) return;
+
+    let data = '';
+    let linksCopy = [...links];
+    let count = Math.min(3, linksCopy.length);
+
+    for (let i = 0; i < count; i++) {
+        let index = utils.randomNum(linksCopy.length);
+        const {link, name} = linksCopy[index];
+        data += `<a class="footer-item" href="${link}" target="_blank" rel="noopener noreferrer nofollow">${name}</a>`;
+        linksCopy.splice(index, 1);
+    }
+
+    linkcard.innerHTML = data + '<a class="footer-item" href="/links/">更多</a>';
+}</script><!-- pjax--><script>const pjax = new Pjax({
+    elements: 'a:not([target="_blank"])',
+    selectors: ["title","#body-wrap","#site-config","meta[name=\"description\"]",".js-pjax","meta[property^=\"og:\"]","#config-diff",".rs_show",".rs_hide"],
+    cacheBust: false,
+    analytics: false,
+    scrollRestoration: false
+})
+
+document.querySelectorAll('script[data-pjax]').forEach(item => {
+    const newScript = document.createElement('script')
+    const content = item.text || item.textContent || item.innerHTML || ""
+    Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+    newScript.appendChild(document.createTextNode(content))
+    item.parentNode.replaceChild(newScript, item)
+})
+
+document.addEventListener('pjax:complete', () => {
+    window.refreshFn()
+
+    document.querySelectorAll('script[data-pjax]').forEach(item => {
+        const newScript = document.createElement('script')
+        const content = item.text || item.textContent || item.innerHTML || ""
+        Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+        newScript.appendChild(document.createTextNode(content))
+        item.parentNode.replaceChild(newScript, item)
+    })
+
+    GLOBAL_CONFIG.islazyload && window.lazyLoadInstance.update()
+
+})
+
+document.addEventListener('pjax:error', (e) => {
+    if (e.request.status === 404) {
+        pjax.loadUrl('/404.html')
+    }
+})</script><!-- google adsense--><!-- search--><div id="algolia-search"><div class="search-dialog"><div class="algolia-navbar"><div class="search-dialog__title" id="algolia-search-title">搜索</div><div class="algolia-tips"><i class="solitude fab fa-algolia"></i><span class="algolia-tips-text">Algolia</span></div><span class="search-close-button"><i class="solitude fas fa-xmark"></i></span></div><div id="algolia-input-panel"><div id="algolia-search-input"></div></div><div id="search-results"><div id="algolia-hits"><a class="tag-list" href="javascript:void(0);" onclick="pjax.loadUrl('/tags/%E4%B8%AA%E4%BA%BA%E5%8D%9A%E5%AE%A2/')">个人博客</a><a class="tag-list" href="javascript:void(0);" onclick="pjax.loadUrl('/tags/%E5%BB%BA%E7%AB%99%E8%AE%B0%E5%BD%95/')">建站记录</a><a class="tag-list" href="javascript:void(0);" onclick="pjax.loadUrl('/tags/%E5%8E%86%E5%8F%B2/')">历史</a><a class="tag-list" href="javascript:void(0);" onclick="pjax.loadUrl('/tags/%E6%95%99%E7%A8%8B/')">教程</a></div></div><div id="algolia-tips"><div id="algolia-pagination"></div><div id="algolia-stats"></div></div></div><div id="search-mask"></div></div><script src="/js/search/algolia.js?v=3.0.19"></script><!-- music--><div class="needEndHide" id="nav-music"><div id="nav-music-hoverTips"><i class="music-control-btn fas fa-backward-step" id="music-prev" onclick="sco.musicSkipBack()"></i><i class="music-control-btn fas fa-pause" id="music-pause" onclick="sco.musicToggle()"></i><i class="music-control-btn fas fa-play" id="music-play" onclick="sco.musicToggle()"></i><i class="music-control-btn fas fa-forward-step" id="music-next" onclick="sco.musicSkipForward()"></i></div><meting-js id="33911782" server="netease" type="song" mutex="true" preload="none" theme="var(--efu-main)" data-lrctype="0" order="random" volume="0.8"></meting-js></div><!-- hexo injector body_end start --><script data-pjax="" src="https://unpkg.com/oh-my-live2d"></script><script>const oml2d = OML2D.loadOml2d({dockedPosition:"right",menus:{items:(defaultItems) => {
+  const keepIds = ['Rest'];
+  const result = defaultItems.filter(item => keepIds.includes(item.id));
+  result.push({
+    id: 'myGithub',
+    icon: 'my-github',
+    title: '我的GitHub',
+    onClick: () => window.open('https://github.com/yangle-q')
+  },
+  {
+    id: 'blog',
+    icon: 'jingyingying-blog',
+    title: '静莹莹的博客',
+    onClick: () => window.open('https://jingyingying.lemonstar.me')
+  },
+  {
+    id: 'kouzi',
+    icon: 'jingyingying-kouzi',
+    title: '和静莹莹在扣子聊天',
+    onClick: () => window.open('https://lite.trae.cn/store/agent/7530885968761700394?bot_id=true')
+  },
+  {
+    id: 'telegram',
+    icon: 'jingyingying-telegram',
+    title: '来和静莹莹在Telegram聊天吧！',
+    onClick: () => window.open('https://t.me/jingyingying_bot')
+  });
+  return result;
+}
+},mobileDisplay:false,models:[{"path":"https://live2d.yoxo.top/model/dollsfrontline/kp31_310/normal/model.json","mobilePosition":[0,27],"mobileScale":0.1,"mobileStageStyle":{"width":180,"height":166},"motionPreloadStrategy":"IDLE","position":[-5,-6],"scale":0.09,"stageStyle":{"width":250,"height":400}}],parentElement:document.body,primaryColor:"var(--btn-bg)",sayHello:false,tips:{style: {"width":230,"height":120,"left":"calc(50% - 20px)","top":"-100px"},mobileStyle: {"width":180,"height":80,"left":"calc(50% - 30px)","top":"-100px"},idleTips:{interval:15000,message:["嗨！我是静莹莹！","欢迎来到我哥哥的小站！"]}}});</script><!-- hexo injector body_end end --></body></html>
+        <script>
+            const posts = ["/post/umami-statistics/","/post/Meteor-Homepage/","/post/hexo-handbook/","/post/AI-image-deployment/","/post/solitude-tabs/","/post/live2d-menu/","/post/telegram-bot/","/post/anniversary-summarize/","/post/AI-deployment/","/post/yosuganosora/","/post/imgbed-2/","/post/win-11-customization/","/post/onimai-figures/","/post/onimai-resources/","/post/Twikoo-email/","/post/onimai-twikoo/","/post/oyama-mahiro/","/post/huanbohai-2/","/post/huanbohai-1/","/post/password/","/post/jingyingying/","/post/solitude-sidebar/","/post/web-server/","/post/birthday2025/","/post/recent-update-2/","/post/imgbed/","/post/changsanjiao/","/post/recent-update-1/","/post/free-domain/","/post/markdown/","/post/henryviii/","/post/introduction/","/post/solitude-reinventing/","/post/vercel/","/post/why-we-do-this/","/post/establishment-of-the-site/"];
+            function toRandomPost() {
+                const randomPost = posts[Math.floor(Math.random() * posts.length)];
+                pjax.loadUrl(GLOBAL_CONFIG.root + randomPost);
+            }
+        </script>

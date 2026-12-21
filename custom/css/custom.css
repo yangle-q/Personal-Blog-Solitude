@@ -1,25 +1,21 @@
 /* Font */
-@font-face {
-  font-family: 'LXGWWenKai-Light';        
-  src: url(/custom/font/LXGWWenKai-Light.woff) format('woff');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap !important;
-}
-@font-face {
-  font-family: 'LXGWWenKaiMono-Light';        
-  src: url(/custom/font/LXGWWenKaiMono-Light.woff) format('woff');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap !important;
-}
+
 @font-face {
   font-family: 'GuanKiapTsingKhai';        
-  src: url(/custom/font/GuanKiapTsingKhai.ttf) format('ttf');
-  font-weight: normal;
+  src: url(/custom/font/GuanKiapTsingKhai.woff) format('woff');
+  font-weight: 300;
   font-style: normal;
-  font-display: swap !important;
+  font-display: swap;
 }
+
+@font-face {
+  font-family: 'MapleMono';        
+  src: url(/custom/font/MapleMonoNormalNL-NF-CN-Regular.woff) format('woff');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* History */
 #aside-content .card-history .swiper-wrapper {
     flex-direction: column
