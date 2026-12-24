@@ -21,7 +21,7 @@ data: {
   lat: data.latitude,
 },
 };
-if (isHomePage()) {
+if (document.getElementById("welcome-info")) {
 showWelcome();
 }
 })
@@ -328,22 +328,12 @@ return;
 }
 
    function handlePjaxComplete() {
-   if (isHomePage()) {
+   if (document.getElementById("welcome-info")) {
    showWelcome();
    }
    }
    
-   function isHomePage() {
-   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
-   return pathname === "/" || pathname === "/index.html" || /^\/page\/\d+(?:\/index\.html)?$/.test(pathname);
-   }
-   
-   window.onload = function () {
-   if (isHomePage()) {
-   showWelcome();
-   }
    document.addEventListener("pjax:complete", handlePjaxComplete);
-   }
 
 
 // Calender
