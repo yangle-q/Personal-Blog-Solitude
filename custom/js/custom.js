@@ -334,7 +334,8 @@ return;
    }
    
    function isHomePage() {
-   return window.location.pathname === '/' || window.location.pathname === '/index.html';
+   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+   return pathname === "/" || pathname === "/index.html" || /^\/page\/\d+(?:\/index\.html)?$/.test(pathname);
    }
    
    window.onload = function () {
