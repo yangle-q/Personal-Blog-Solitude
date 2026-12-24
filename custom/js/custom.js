@@ -1,69 +1,6 @@
 // Location
 
- let ipLocation; // 确保 ipLocation 在全局范围内定义
-const locationNamesInPinyin = {
-  "北京": "Beijing", "北京市": "Beijing", "beijing": "Beijing",
-  "上海": "Shanghai", "上海市": "Shanghai", "shanghai": "Shanghai",
-  "天津": "Tianjin", "天津市": "Tianjin", "tianjin": "Tianjin",
-  "重庆": "Chongqing", "重庆市": "Chongqing", "chongqing": "Chongqing",
-  "广东": "Guangdong", "广东省": "Guangdong", "guangdong": "Guangdong",
-  "浙江": "Zhejiang", "浙江省": "Zhejiang", "zhejiang": "Zhejiang",
-  "四川": "Sichuan", "四川省": "Sichuan", "sichuan": "Sichuan",
-  "福建": "Fujian", "福建省": "Fujian", "fujian": "Fujian",
-  "山东": "Shandong", "山东省": "Shandong", "shandong": "Shandong",
-  "江苏": "Jiangsu", "江苏省": "Jiangsu", "jiangsu": "Jiangsu",
-  "河北": "Hebei", "河北省": "Hebei", "hebei": "Hebei",
-  "河南": "Henan", "河南省": "Henan", "henan": "Henan",
-  "湖南": "Hunan", "湖南省": "Hunan", "hunan": "Hunan",
-  "湖北": "Hubei", "湖北省": "Hubei", "hubei": "Hubei",
-  "安徽": "Anhui", "安徽省": "Anhui", "anhui": "Anhui",
-  "广西": "Guangxi", "广西壮族自治区": "Guangxi", "guangxi": "Guangxi",
-  "贵州": "Guizhou", "贵州省": "Guizhou", "guizhou": "Guizhou",
-  "云南": "Yunnan", "云南省": "Yunnan", "yunnan": "Yunnan",
-  "西藏": "Xizang", "西藏自治区": "Xizang", "xizang": "Xizang", "tibet": "Xizang",
-  "新疆": "Xinjiang", "新疆维吾尔自治区": "Xinjiang", "xinjiang": "Xinjiang",
-  "内蒙古": "Neimenggu", "内蒙古自治区": "Neimenggu", "neimenggu": "Neimenggu", "inner mongolia": "Neimenggu",
-  "宁夏": "Ningxia", "宁夏回族自治区": "Ningxia", "ningxia": "Ningxia",
-  "海南": "Hainan", "海南省": "Hainan", "hainan": "Hainan",
-  "辽宁": "Liaoning", "辽宁省": "Liaoning", "liaoning": "Liaoning",
-  "吉林": "Jilin", "吉林省": "Jilin", "jilin": "Jilin",
-  "黑龙江": "Heilongjiang", "黑龙江省": "Heilongjiang", "heilongjiang": "Heilongjiang",
-  "江西": "Jiangxi", "江西省": "Jiangxi", "jiangxi": "Jiangxi",
-  "山西": "Shanxi", "山西省": "Shanxi", "shanxi": "Shanxi",
-  "陕西": "Shaanxi", "陕西省": "Shaanxi", "shaanxi": "Shaanxi",
-  "青海": "Qinghai", "青海省": "Qinghai", "qinghai": "Qinghai",
-  "甘肃": "Gansu", "甘肃省": "Gansu", "gansu": "Gansu",
-  "台湾": "Taiwan", "台湾省": "Taiwan", "taiwan": "Taiwan",
-  "香港": "Xianggang", "香港特别行政区": "Xianggang", "xianggang": "Xianggang", "hong kong": "Xianggang",
-  "澳门": "Aomen", "澳门特别行政区": "Aomen", "aomen": "Aomen", "macau": "Aomen",
-  "广州": "Guangzhou", "广州市": "Guangzhou", "guangzhou": "Guangzhou",
-  "深圳": "Shenzhen", "深圳市": "Shenzhen", "shenzhen": "Shenzhen",
-  "杭州": "Hangzhou", "杭州市": "Hangzhou", "hangzhou": "Hangzhou",
-  "宁波": "Ningbo", "宁波市": "Ningbo", "ningbo": "Ningbo",
-  "成都": "Chengdu", "成都市": "Chengdu", "chengdu": "Chengdu",
-  "绵阳": "Mianyang", "绵阳市": "Mianyang", "mianyang": "Mianyang",
-  "厦门": "Xiamen", "厦门市": "Xiamen", "xiamen": "Xiamen",
-  "福州": "Fuzhou", "福州市": "Fuzhou", "fuzhou": "Fuzhou",
-  "青岛": "Qingdao", "青岛市": "Qingdao", "qingdao": "Qingdao",
-  "济南": "Jinan", "济南市": "Jinan", "jinan": "Jinan",
-  "南京": "Nanjing", "南京市": "Nanjing", "nanjing": "Nanjing",
-  "苏州": "Suzhou", "苏州市": "Suzhou", "suzhou": "Suzhou",
-  "郑州": "Zhengzhou", "郑州市": "Zhengzhou", "zhengzhou": "Zhengzhou",
-  "洛阳": "Luoyang", "洛阳市": "Luoyang", "luoyang": "Luoyang",
-  "长沙": "Changsha", "长沙市": "Changsha", "changsha": "Changsha",
-  "武汉": "Wuhan", "武汉市": "Wuhan", "wuhan": "Wuhan",
-  "合肥": "Hefei", "合肥市": "Hefei", "hefei": "Hefei",
-  "桂林": "Guilin", "桂林市": "Guilin", "guilin": "Guilin",
-  "南宁": "Nanning", "南宁市": "Nanning", "nanning": "Nanning",
-  "昆明": "Kunming", "昆明市": "Kunming", "kunming": "Kunming",
-  "大理": "Dali", "大理市": "Dali", "dali": "Dali",
-};
-
-function toPinyinLocationName(name) {
-  if (typeof name !== "string") return name ?? "";
-  const trimmedName = name.trim();
-  return locationNamesInPinyin[trimmedName] || locationNamesInPinyin[trimmedName.toLowerCase()] || trimmedName;
-}
+let ipLocation; // 确保 ipLocation 在全局范围内定义
 
 // 进行 fetch 请求
 fetch('https://api.ip.sb/geoip')
@@ -80,7 +17,6 @@ data: {
   country: data.country,
   region: data.region,
   city: data.city,
-  district: data.district,
   lng: data.longitude,
   lat: data.latitude,
 },
@@ -144,9 +80,8 @@ return;
          posdesc = "I'll pick up a maple leaf for you as a gift";
          break;
      case "China":
-         const region = toPinyinLocationName(ipLocation.data.region);
-         const city = toPinyinLocationName(ipLocation.data.city);
-         const district = toPinyinLocationName(ipLocation.data.district);
+         const region = ipLocation.data.region;
+         const city = ipLocation.data.city;
          switch (region) {
              case "Beijing":
                  pos = "北京";
@@ -388,7 +323,7 @@ return;
 
  if (welcomeInfoElement) {
      welcomeInfoElement.innerHTML =
-         `欢迎来自 <b><span style="color: var(--efu-main)">${pos}</span></b> 的小友💖<br>当前位置距博主约 <b><span style="color: var(--efu-main)">${dist.toFixed(2)}</span></b> 公里！<br>${timeChange}<br>Tip：<b><span style="font-size: 15px;">${posdesc}</span></b>`;
+         `欢迎来自 <b><span style="color: var(--efu-main)">${pos}</span></b> 的朋友💖<br>当前位置距博主约 <b><span style="color: var(--efu-main)">${dist.toFixed(2)}</span></b> 公里！<br>${timeChange}<br>Tip：<b><span style="font-size: 15px;">${posdesc}</span></b>`;
  }
 }
 
@@ -408,6 +343,8 @@ return;
    }
    document.addEventListener("pjax:complete", handlePjaxComplete);
    }
+
+
 // Calender
 document.addEventListener("DOMContentLoaded", () => {
   initializeCard();
@@ -548,6 +485,21 @@ function cardTimes() {
     e.querySelector(
       "#calendar-solar"
     ).innerHTML = `${year}年${monthStr}&nbsp;第${asideDay.toFixed(0)}天`;
+
+    const lunarElement = e.querySelector("#calendar-lunar");
+    if (typeof chineseLunar !== "undefined") {
+      const lunarDate = chineseLunar.solarToLunar(new Date(year, month, date));
+      const ganzhiYear = chineseLunar.format(lunarDate, "T").slice(0, -1);
+      const animalYear = chineseLunar.format(lunarDate, "A");
+      const lunarMonth = chineseLunar.format(lunarDate, "M");
+      const lunarDay = chineseLunar.format(lunarDate, "d");
+      if (lunarElement) {
+        lunarElement.innerHTML = `${ganzhiYear}${animalYear}年&nbsp;${lunarMonth}${lunarDay}`;
+      }
+    } else {
+      console.error("chinese-lunar.js failed to load; lunar date cannot be displayed.");
+    }
+
     document.getElementById("schedule-days").innerHTML = daysUntilNewYear;
   }
 }
